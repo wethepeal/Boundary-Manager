@@ -18,3 +18,5 @@ import { evidenceCommand } from './evidence.js';
 commands.push(auditCommand, evidenceCommand);
 import { buildCommand } from './build.js';
 commands.push(buildCommand);
+import { studioCommand } from './studio.js';
+commands.push(studioCommand);

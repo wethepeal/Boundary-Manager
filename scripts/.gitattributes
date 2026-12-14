@@ -1,0 +1,2 @@
+# cmd.exe 解析含中文的批处理必须用 CRLF（LF + UTF-8 多字节会导致行错位）。
+*.cmd text eol=crlf

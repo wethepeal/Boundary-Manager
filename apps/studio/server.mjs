@@ -1,44 +1,105 @@
 #!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
-import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contentTypeFor, createStudioApi, staticFileFor } from './server/api.mjs';
+import {
+  contentTypeFor,
+  createStudioApi,
+  createStudioAuth,
+  createStudioRequestHandler,
+  staticFileFor,
+} from './server/api.mjs';
+
+const HELP = `用法: node server.mjs [--dev] [--port <n>] [--config <file>] [--data-dir <dir>] [--artifacts <dir>]
+
+默认绑定 127.0.0.1。端口缺省为系统分配的随机端口（--port 0 同样表示随机）。
+启动时打印带一次性 token 的入口地址；入口换取 HttpOnly + SameSite=Strict 的签名 cookie。
+只接受 127.0.0.1 / localhost 的 Host，并校验 Origin；未认证的 /api/* 返回 401。
+配置默认取当前目录 boundary.config.yaml；数据目录缺省取 BM_DATA_DIR 或平台标准目录。
+先执行 monorepo 的 npm run build 与 npm run build:studio（或直接 npm run dev 自动完成）。
+--dev 使用 Vite middleware（可直接改 UI，无需先构建 Studio 静态产物）。`;
+
+function parsePort(value, label) {
+  const text = String(value ?? '').trim();
+  if (text === '') throw new Error(`${label} 缺少值`);
+  const port = Number(text);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`${label} 必须是 0-65535 的整数（0 表示随机端口），收到：${text}`);
+  }
+  return port;
+}
 
 function parseArgs(argv) {
-  const args = { dev: false };
+  const args = { dev: false, port: undefined };
   for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index] ?? '';
-    if (arg === '--dev') {
-      args.dev = true;
-      continue;
-    }
-    if (arg === '--port' || arg === '--config' || arg === '--data-dir' || arg === '--artifacts') {
-      const value = argv[index + 1];
-      if (value === undefined) throw new Error(`选项 ${arg} 缺少值`);
-      index += 1;
-      if (arg === '--port') args.port = Number(value);
-      if (arg === '--config') args.config = value;
-      if (arg === '--data-dir') args.dataDir = value;
-      if (arg === '--artifacts') args.artifacts = value;
-      continue;
-    }
-    if (arg === '--help' || arg === '-h') {
+    const raw = argv[index] ?? '';
+    if (raw === '-h') {
       args.help = true;
       continue;
     }
-    throw new Error(`未知参数：${arg}`);
+    if (!raw.startsWith('--')) throw new Error(`未知参数：${raw}`);
+    const equals = raw.indexOf('=');
+    const name = equals === -1 ? raw.slice(2) : raw.slice(2, equals);
+    const inline = equals === -1 ? undefined : raw.slice(equals + 1);
+    if (name === 'dev' || name === 'help') {
+      if (inline !== undefined) throw new Error(`选项 --${name} 不接受值`);
+      if (name === 'dev') args.dev = true;
+      else args.help = true;
+      continue;
+    }
+    if (name === 'port' || name === 'config' || name === 'data-dir' || name === 'artifacts') {
+      let value = inline;
+      if (value === undefined) {
+        value = argv[index + 1];
+        if (value === undefined) throw new Error(`选项 --${name} 缺少值`);
+        index += 1;
+      }
+      if (name === 'port') args.port = parsePort(value, '--port');
+      if (name === 'config') args.config = value;
+      if (name === 'data-dir') args.dataDir = value;
+      if (name === 'artifacts') args.artifacts = value;
+      continue;
+    }
+    throw new Error(`未知参数：${raw}`);
   }
   return args;
 }
 
-const args = parseArgs(process.argv.slice(2));
+let args;
+try {
+  args = parseArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(`Studio 启动失败：${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
 if (args.help) {
-  console.log(`用法: node server.mjs [--dev] [--port 4820] [--config <file>] [--data-dir <dir>] [--artifacts <dir>]
-
-默认绑定 127.0.0.1。配置默认取当前目录 boundary.config.yaml；数据目录缺省取 BM_DATA_DIR 或平台标准目录。
-先执行 monorepo 的 npm run build，再启动 Studio（开发模式用 Vite middleware，可直接改 UI）。`);
+  console.log(HELP);
   process.exit(0);
+}
+
+let port = 0;
+try {
+  if (args.port !== undefined) {
+    port = args.port;
+  } else if (
+    typeof process.env.BM_STUDIO_PORT === 'string' &&
+    process.env.BM_STUDIO_PORT.trim() !== ''
+  ) {
+    port = parsePort(process.env.BM_STUDIO_PORT, 'BM_STUDIO_PORT');
+  }
+} catch (error) {
+  console.error(`Studio 启动失败：${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
 }
 
 const appDir = fileURLToPath(new URL('.', import.meta.url));
@@ -48,11 +109,8 @@ const useDev = args.dev || !existsSync(distIndex);
 const configPath = resolve(
   args.config ?? process.env.BM_STUDIO_CONFIG ?? join(process.cwd(), 'boundary.config.yaml'),
 );
-const port =
-  Number.isFinite(args.port) && args.port >= 0
-    ? args.port
-    : Number(process.env.BM_STUDIO_PORT ?? 4820);
 
+const auth = createStudioAuth();
 const api = createStudioApi({
   configPath,
   ...(args.dataDir === undefined ? {} : { dataDir: args.dataDir }),
@@ -63,16 +121,7 @@ const api = createStudioApi({
 const server = createServer();
 let vite;
 
-async function handleRequest(req, res) {
-  const url = new URL(req.url ?? '/', 'http://127.0.0.1');
-  if (url.pathname.startsWith('/api/')) {
-    const handled = await api.handle(req, res, url);
-    if (!handled) {
-      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ error: { code: 'BM_NOT_FOUND', message: '未找到 API 路由' } }));
-    }
-    return;
-  }
+async function serveApp(req, res, url) {
   if (useDev) {
     await new Promise((resolveMiddleware, rejectMiddleware) => {
       vite.middlewares(req, res, (error) => {
@@ -116,6 +165,7 @@ async function handleRequest(req, res) {
   else res.end(body);
 }
 
+const handleRequest = createStudioRequestHandler({ api, auth, serveApp });
 server.on('request', (req, res) => {
   void handleRequest(req, res).catch((error) => {
     console.error(
@@ -129,6 +179,10 @@ server.on('request', (req, res) => {
 });
 
 if (useDev) {
+  // Vite HMR 的 WebSocket 升级也走同一套 Host/Origin/cookie 校验。
+  server.on('upgrade', (req, socket) => {
+    if (!auth.canUpgrade(req)) socket.destroy();
+  });
   const { createServer: createViteServer } = await import('vite');
   vite = await createViteServer({
     root: appDir,
@@ -140,25 +194,110 @@ if (useDev) {
   });
 }
 
-await new Promise((resolveListen, rejectListen) => {
-  server.once('error', rejectListen);
-  server.listen(port, '127.0.0.1', () => {
-    server.off('error', rejectListen);
-    resolveListen();
+try {
+  await new Promise((resolveListen, rejectListen) => {
+    server.once('error', rejectListen);
+    server.listen(port, '127.0.0.1', () => {
+      server.off('error', rejectListen);
+      resolveListen();
+    });
   });
-});
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  const code = error?.code;
+  const portLabel = port === 0 ? '随机端口' : `端口 ${port}`;
+  if (code === 'EADDRINUSE') {
+    console.error(
+      `Studio 启动失败：${portLabel} 已被占用。请换一个端口（--port <n>），或不传 --port 使用随机端口。`,
+    );
+  } else if (code === 'EACCES') {
+    console.error(
+      `Studio 启动失败：${portLabel} 不可用（${message}）；请换一个端口，或不传 --port 使用随机端口。`,
+    );
+  } else {
+    console.error(`Studio 启动失败：无法监听 127.0.0.1：${port}：${message}`);
+  }
+  try {
+    await vite?.close();
+  } catch {
+    // ignore
+  }
+  process.exit(1);
+}
+
 const address = server.address();
 const actualPort = typeof address === 'object' && address !== null ? address.port : port;
-console.log(`Boundary Manager Studio 已启动：http://127.0.0.1:${actualPort}`);
+const baseUrl = `http://127.0.0.1:${actualPort}`;
+const entryUrl = auth.entryUrl(actualPort);
+const startedAt = new Date().toISOString();
+const runtimePath = join(api.dataDir, 'studio-runtime.json');
+
+function writeStudioRuntime() {
+  mkdirSync(api.dataDir, { recursive: true, mode: 0o700 });
+  const info = {
+    pid: process.pid,
+    port: actualPort,
+    url: baseUrl,
+    entryUrl,
+    mode: useDev ? 'dev' : 'static',
+    startedAt,
+    configPath,
+    dataDir: api.dataDir,
+    artifactsDir: api.artifactsDir,
+  };
+  const temp = `${runtimePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  writeFileSync(temp, `${JSON.stringify(info, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+  try {
+    chmodSync(temp, 0o600);
+  } catch {
+    // ignore
+  }
+  renameSync(temp, runtimePath);
+  try {
+    chmodSync(runtimePath, 0o600);
+  } catch {
+    // ignore
+  }
+}
+
+function removeStudioRuntime() {
+  try {
+    const info = JSON.parse(readFileSync(runtimePath, 'utf8'));
+    if (info?.pid === process.pid) rmSync(runtimePath, { force: true });
+  } catch {
+    // ignore
+  }
+}
+
+try {
+  writeStudioRuntime();
+} catch (error) {
+  console.error(
+    `Studio 启动失败：无法写入运行时信息 ${runtimePath}：${error instanceof Error ? error.message : String(error)}`,
+  );
+  removeStudioRuntime();
+  try {
+    await vite?.close();
+  } catch {
+    // ignore
+  }
+  await new Promise((resolveClose) => server.close(() => resolveClose()));
+  process.exit(1);
+}
+
+console.log(`Boundary Manager Studio 已启动：${baseUrl}`);
 console.log(`  模式：${useDev ? 'Vite dev（middleware）' : '静态产物（dist）'}`);
+console.log(`  一次性入口（仅可使用一次）：${entryUrl}`);
 console.log(`  配置：${configPath}`);
 console.log(`  数据目录：${api.dataDir}`);
 console.log(`  产物目录：${api.artifactsDir}`);
+console.log('  请用浏览器打开上面的「一次性入口」地址；按 Ctrl+C 停止。');
 
 let stopping = false;
 async function shutdown() {
   if (stopping) return;
   stopping = true;
+  removeStudioRuntime();
   try {
     await vite?.close();
   } catch {
@@ -169,9 +308,12 @@ async function shutdown() {
     server.closeAllConnections?.();
   });
 }
-process.once('SIGINT', () => {
-  void shutdown().finally(() => process.exit(0));
-});
-process.once('SIGTERM', () => {
-  void shutdown().finally(() => process.exit(0));
+
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+  process.once(signal, () => {
+    void shutdown().finally(() => process.exit(0));
+  });
+}
+process.on('exit', () => {
+  removeStudioRuntime();
 });

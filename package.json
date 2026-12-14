@@ -9,6 +9,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node scripts/dev.mjs",
     "build": "tsc -b",
     "typecheck:studio": "tsc -p apps/studio/tsconfig.json --noEmit",
     "build:studio": "vite build apps/studio",

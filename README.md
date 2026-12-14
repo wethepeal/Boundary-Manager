@@ -76,8 +76,19 @@ tests/            集成 / 端到端 / 红队
 ```powershell
 # 本机全局 pnpm 可执行文件损坏，用仓库内的本地副本（详见 AGENTS.md）
 node .local\pnpm\package\bin\pnpm.cjs install
-npm run verify   # tsc -b + vitest run + prettier --check
+npm run verify        # tsc -b + Studio typecheck + vite build + vitest run + prettier --check
 node apps\cli\dist\index.js --version
 ```
+
+本地开发/手工验收用一条命令冷启动（缺 `node_modules` 会自动安装，缺构建产物会自动 `tsc -b` + `vite build`）：
+
+```powershell
+npm run dev
+# 或双击 / 命令行：start-bm.cmd [--port N] [--data-dir DIR] [--config FILE] [--no-open] [--rebuild]
+```
+
+- 启动器使用仓库内隔离数据目录 `.local/dev-data`（不入库，可用 `--data-dir` 覆盖），不写 `%LOCALAPPDATA%\BoundaryManager`；默认配置为 `<data-dir>/boundary.config.yaml`（可用 `--config` 覆盖）。
+- Studio 默认在 `127.0.0.1` 随机端口启动，启动器打印并（除非 `--no-open`）打开带一次性 token 的入口地址；`bmd` 已在运行时复用而不重复启动；窗口内按 Ctrl+C 会回收本次启动的子进程并打印停止方式。
+- `bm studio`（编译后 `node apps\cli\dist\index.js studio --port 4820`）等价于直接启动 Studio，参数原样转发；只跑 Studio、固定端口、Vite dev middleware 模式等命令见 [`apps/studio/README.md`](apps/studio/README.md)。
 
 Node `>= 24`，pnpm workspace（hoisted 布局），Conventional Commits。环境注意（镜像源、vitest 线程池、代理）见 [`AGENTS.md`](AGENTS.md)。

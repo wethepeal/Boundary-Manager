@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { arch, homedir, release } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
@@ -57,6 +57,256 @@ function sendJson(res, status, body) {
     'X-Content-Type-Options': 'nosniff',
   });
   res.end(payload);
+}
+
+const STUDIO_SESSION_COOKIE = 'bm_studio_session';
+const STUDIO_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+function constantTimeEqual(a, b) {
+  const left = Buffer.from(String(a), 'utf8');
+  const right = Buffer.from(String(b), 'utf8');
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
+}
+
+function requestLocalPort(req) {
+  const port = req.socket?.localPort;
+  return typeof port === 'number' && Number.isInteger(port) && port > 0 ? port : undefined;
+}
+
+function hostAllowed(req) {
+  const port = requestLocalPort(req);
+  const host = req.headers.host;
+  if (port === undefined || typeof host !== 'string') return false;
+  const value = host.toLowerCase();
+  return (
+    value === `127.0.0.1:${port}` ||
+    value === `localhost:${port}` ||
+    (port === 80 && (value === '127.0.0.1' || value === 'localhost'))
+  );
+}
+
+function originAllowed(origin, port) {
+  return origin === `http://127.0.0.1:${port}` || origin === `http://localhost:${port}`;
+}
+
+function parseCookieHeader(header) {
+  const cookies = new Map();
+  if (typeof header !== 'string') return cookies;
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index <= 0) continue;
+    const name = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    if (name !== '') cookies.set(name, value);
+  }
+  return cookies;
+}
+
+function sendStudioRejection(res, pathname, status, code, message) {
+  if (pathname.startsWith('/api/')) {
+    sendJson(res, status, { error: { code, message } });
+    return;
+  }
+  const payload = `<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Boundary Manager Studio</title></head>
+<body><h1>Boundary Manager Studio</h1><p>${message}</p></body>
+</html>
+`;
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Length': Buffer.byteLength(payload),
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.end(payload);
+}
+
+/**
+ * Studio 本机入口鉴权（F-5）：
+ * - 一次性 token（`/?token=...`）换取 HttpOnly + SameSite=Strict 的 HMAC 签名 cookie；
+ * - Host 只接受 127.0.0.1 / localhost（含监听端口），拒绝 DNS rebinding；
+ * - 校验 Origin；非只读请求必须带同源 Origin（防跨站写请求）；
+ * - 未认证的 /api/* 返回 401 JSON，未认证的页面请求返回 401 HTML。
+ */
+export function createStudioAuth(options = {}) {
+  const token =
+    typeof options.token === 'string' && options.token !== ''
+      ? options.token
+      : randomBytes(32).toString('base64url');
+  const secret = options.secret instanceof Buffer ? options.secret : randomBytes(32);
+  const now = typeof options.now === 'function' ? options.now : () => Date.now();
+  const sessionTtlMs =
+    typeof options.sessionTtlMs === 'number' && options.sessionTtlMs > 0
+      ? options.sessionTtlMs
+      : STUDIO_SESSION_TTL_MS;
+  const cookieName =
+    typeof options.cookieName === 'string' && options.cookieName !== ''
+      ? options.cookieName
+      : STUDIO_SESSION_COOKIE;
+  let tokenUsed = false;
+
+  function signature(payload) {
+    return createHmac('sha256', secret).update(payload).digest('base64url');
+  }
+
+  function issueCookie() {
+    const payload = String(now() + sessionTtlMs);
+    const maxAge = Math.max(1, Math.floor(sessionTtlMs / 1000));
+    return [
+      `${cookieName}=${payload}.${signature(payload)}`,
+      'HttpOnly',
+      'SameSite=Strict',
+      'Path=/',
+      `Max-Age=${maxAge}`,
+    ].join('; ');
+  }
+
+  function hasValidSession(req) {
+    const value = parseCookieHeader(req.headers.cookie).get(cookieName);
+    if (value === undefined) return false;
+    const dot = value.lastIndexOf('.');
+    if (dot <= 0) return false;
+    const payload = value.slice(0, dot);
+    if (!/^\d+$/.test(payload)) return false;
+    const expiresAt = Number(payload);
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= now()) return false;
+    return constantTimeEqual(value.slice(dot + 1), signature(payload));
+  }
+
+  function entryUrl(port) {
+    return `http://127.0.0.1:${port}/?token=${encodeURIComponent(token)}`;
+  }
+
+  function handle(req, res, url) {
+    const port = requestLocalPort(req);
+    if (!hostAllowed(req)) {
+      sendStudioRejection(
+        res,
+        url.pathname,
+        403,
+        'BM_HOST_NOT_ALLOWED',
+        '请求的 Host 不被允许：只接受 127.0.0.1 或 localhost。',
+      );
+      return true;
+    }
+    const method = (req.method ?? 'GET').toUpperCase();
+    const origin = req.headers.origin;
+    if (origin !== undefined) {
+      if (typeof origin !== 'string' || port === undefined || !originAllowed(origin, port)) {
+        sendStudioRejection(
+          res,
+          url.pathname,
+          403,
+          'BM_ORIGIN_NOT_ALLOWED',
+          '请求的 Origin 不被允许：只接受本机同源请求。',
+        );
+        return true;
+      }
+    } else if (method !== 'GET' && method !== 'HEAD') {
+      sendStudioRejection(
+        res,
+        url.pathname,
+        403,
+        'BM_ORIGIN_REQUIRED',
+        '非只读请求缺少 Origin，已拒绝。',
+      );
+      return true;
+    }
+    if (method === 'GET' && url.pathname === '/' && url.searchParams.has('token')) {
+      const provided = url.searchParams.get('token') ?? '';
+      if (!tokenUsed && constantTimeEqual(provided, token)) {
+        tokenUsed = true;
+        res.writeHead(302, {
+          Location: '/',
+          'Set-Cookie': issueCookie(),
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer',
+        });
+        res.end();
+        return true;
+      }
+      sendStudioRejection(
+        res,
+        url.pathname,
+        401,
+        'BM_TOKEN_INVALID',
+        '一次性入口令牌无效或已被使用，请重新启动 Studio 获取新的入口地址。',
+      );
+      return true;
+    }
+    if (!hasValidSession(req)) {
+      sendStudioRejection(
+        res,
+        url.pathname,
+        401,
+        'BM_UNAUTHORIZED',
+        '未认证：请使用启动 Studio 时打印的一次性入口地址（含 ?token=）打开页面。',
+      );
+      return true;
+    }
+    return false;
+  }
+
+  function canUpgrade(req) {
+    if (!hostAllowed(req)) return false;
+    const port = requestLocalPort(req);
+    const origin = req.headers.origin;
+    if (typeof origin !== 'string' || port === undefined || !originAllowed(origin, port)) {
+      return false;
+    }
+    return hasValidSession(req);
+  }
+
+  return {
+    token,
+    cookieName,
+    entryUrl,
+    handle,
+    canUpgrade,
+    isAuthenticated: hasValidSession,
+  };
+}
+
+/**
+ * Studio 统一请求管线：先过鉴权（Host/Origin/一次性 token/cookie），再分流 /api/* 或页面。
+ * server.mjs 与测试共用同一管线，保证 401/Host/Origin 行为一致。
+ */
+export function createStudioRequestHandler(options) {
+  const api = options?.api;
+  const auth = options?.auth;
+  const serveApp = options?.serveApp;
+  if (typeof api?.handle !== 'function') {
+    throw new TypeError('createStudioRequestHandler 需要 api.handle');
+  }
+  if (typeof auth?.handle !== 'function') {
+    throw new TypeError('createStudioRequestHandler 需要 auth.handle');
+  }
+  if (typeof serveApp !== 'function') {
+    throw new TypeError('createStudioRequestHandler 需要 serveApp');
+  }
+  return async function handleStudioRequest(req, res) {
+    let url;
+    try {
+      url = new URL(req.url ?? '/', 'http://127.0.0.1');
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Bad request');
+      return;
+    }
+    if (auth.handle(req, res, url)) return;
+    if (url.pathname.startsWith('/api/')) {
+      const handled = await api.handle(req, res, url);
+      if (!handled) {
+        sendJson(res, 404, { error: { code: 'BM_NOT_FOUND', message: '未找到 API 路由' } });
+      }
+      return;
+    }
+    await serveApp(req, res, url);
+  };
 }
 
 function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
