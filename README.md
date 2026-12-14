@@ -41,6 +41,7 @@
 |---|---|
 | [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) | 项目计划书 v0.2：威胁模型、架构、6 大功能设计、证据包规格、验收标准、里程碑（M0–M7）与 v2 路线 |
 | [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点、W0–W7 启动卡 |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | 进度与验收台账：里程碑看板、AC 证据、冻结层回归检查 |
 | [`AGENTS.md`](AGENTS.md) | 仓库会话须知（每个新会话开工前必读） |
 
 ## 仓库结构

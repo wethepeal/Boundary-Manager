@@ -46,4 +46,5 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 |---|---|
 | `docs/PROJECT-PLAN.md` | 需求、架构、验收标准、里程碑（唯一来源） |
 | `docs/WORKSTREAMS.md` | 会话分工、目录所有权、启动卡（开工必读） |
+| `docs/PROGRESS.md` | 进度与验收台账（lead 维护；功能会话只读） |
 | `README.md` | 项目简介 |
