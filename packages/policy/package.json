@@ -1,0 +1,21 @@
+{
+  "name": "@boundary-manager/policy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "纯函数策略引擎",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*",
+    "@boundary-manager/guard": "workspace:*",
+    "@boundary-manager/net": "workspace:*",
+    "@boundary-manager/app": "workspace:*"
+  }
+}

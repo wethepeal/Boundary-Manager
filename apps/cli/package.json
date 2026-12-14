@@ -1,0 +1,30 @@
+{
+  "name": "@boundary-manager/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "bm 命令行",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "bm": "./dist/index.js"
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*",
+    "@boundary-manager/policy": "workspace:*",
+    "@boundary-manager/evidence": "workspace:*",
+    "@boundary-manager/guard": "workspace:*",
+    "@boundary-manager/net": "workspace:*",
+    "@boundary-manager/app": "workspace:*",
+    "@boundary-manager/vault": "workspace:*",
+    "@boundary-manager/scan": "workspace:*",
+    "@boundary-manager/daemon": "workspace:*",
+    "@boundary-manager/adapter-dsh": "workspace:*"
+  }
+}

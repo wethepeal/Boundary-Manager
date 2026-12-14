@@ -725,31 +725,31 @@ v1 只交付 DSH 适配器（DEC-7）。上表仅记录预留依据；`Adapter` 
 ```
 boundary-manager/
 ├─ apps/
-│  ├─ studio/                 # Vite + React 本地网页
-│  └─ cli/                    # bm 命令
+│  ├─ studio/                 # Vite + React 本地网页（W2 建壳；功能页在 src/features/<feature>/）
+│  └─ cli/                    # bm 命令（壳归 W0；子命令注册表 append-only）
 ├─ packages/
-│  ├─ core/                   # 类型、NormalizedAction、审计信封、错误码
-│  ├─ policy/                 # 纯函数策略引擎 + 规则编译器（插件/守护共用）
-│  ├─ daemon/                 # bmd：REST/WS、审计链、调度、进程监控、CDP 桥
-│  ├─ crypto/                 # KEK/DEK、AES-GCM、DPAPI/Keychain 适配、租约
-│  ├─ vault/                  # 密钥库业务
-│  ├─ scan/                   # 脱敏扫描器 + 规则包
+│  ├─ core/                   # 跨包契约类型（冻结）
+│  ├─ policy/                 # 纯函数策略引擎 + 规则注册表（W1）
+│  ├─ evidence/               # 证据包导出 / 离线 verify（W1）
+│  ├─ daemon/                 # bmd 宿主：REST/WS、审计链、路由、模块注册表（W1）
+│  ├─ guard/                  # FEAT-GUARD 守卫目录规则（W2）
+│  ├─ net/                    # FEAT-NET 网络与浏览器（W3）
+│  ├─ app/                    # FEAT-APP 软件禁用（W4）
+│  ├─ crypto/                 # 密钥原语、DPAPI、AES-GCM（W5）
+│  ├─ vault/                  # FEAT-VAULT 加密库 + 2FA（W5）
+│  ├─ scan/                   # FEAT-SCAN 脱敏扫描（W6）
 │  ├─ adapters/
-│  │  ├─ sdk/                 # Adapter SPI + 生成器模板引擎
-│  │  ├─ dsh/                 # DSH bundle 生成 + 工具语义映射
-│  │  ├─ codex/               # 预留
-│  │  └─ claude-code/         # 预留
-│  └─ ui/                     # Studio 组件库（主题 token 复用 DSH 风格）
-├─ templates/
-│  ├─ dsh-bundle/             # 生成产物模板（package.json/cordis.patch.yml/index.js/locale/icon）
-│  └─ shared/                 # install.ps1 / install.sh / README 模板
-├─ docs/
-├─ tests/
-│  ├─ unit/  integration/  e2e/  redteam/
-└─ package.json  pnpm-workspace.yaml  tsconfig.base.json
+│  │  ├─ sdk/                 # Adapter SPI（冻结；generate/install 由 W2 在 M2 回填）
+│  │  └─ dsh/                 # DSH 适配器与产物生成（W2）
+├─ templates/                 # 生成产物模板（W2）
+├─ docs/                      # PROJECT-PLAN.md、WORKSTREAMS.md
+├─ tests/                     # 跨包集成 / e2e / 红队（W7 起）
+├─ scripts/                   # 安装 / 构建辅助脚本（W7 起）
+├─ AGENTS.md                  # 会话须知
+└─ 根配置：package.json / pnpm-workspace.yaml / tsconfig*.json / vitest.config.ts / .npmrc
 ```
 
-**依赖方向铁律**：`core ← policy ← {daemon, adapters/dsh}`；`crypto ← vault ← daemon`。**policy 不得依赖 daemon / 网络 / 文件系统**（保证可被搬到插件端且可纯函数测试）。
+**依赖方向铁律**：`core ← 所有包`；`policy` 只依赖 `core + guard + net + app`，**不得依赖 daemon / 网络 / 文件系统**（保证可被搬到插件端且可纯函数测试）；功能包之间互不依赖；`crypto ← vault`。目录所有权、冻结层与追加式扩展点见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md)。
 
 ### 10.2 git 工作流
 
@@ -930,4 +930,4 @@ scan:
 
 ---
 
-*本文件为 v0.2 决策闭环稿。7 项产品决策已落定（§14.1）；下一步进入 M0（仓库骨架 + CI + 策略内核契约）。*
+*本文件为 v0.2 决策闭环稿。7 项产品决策已落定（§14.1）；M0 工程底座已落地（`docs/WORKSTREAMS.md` + monorepo 骨架），下一步 M1（W1：策略内核 + 审计链 + daemon 宿主 + 证据包）。*

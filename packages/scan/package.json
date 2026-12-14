@@ -1,0 +1,18 @@
+{
+  "name": "@boundary-manager/scan",
+  "version": "0.0.0",
+  "private": true,
+  "description": "FEAT-SCAN 项目脱敏扫描",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*"
+  }
+}

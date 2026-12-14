@@ -1,0 +1,49 @@
+# Boundary Manager — 仓库会话须知
+
+> 若你的宿主会自动读取项目根目录的 `AGENTS.md`，本文件就是给每个新会话的**第一道约束**。
+
+## 这是什么项目
+
+Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙。v1 场景是 **AI 交付测试时的合规留证**，仅 Windows + DSH。
+需求与验收标准只认 `docs/PROJECT-PLAN.md`（v0.2）；会话分工与目录所有权只认 `docs/WORKSTREAMS.md`。
+
+## 开工前必须做
+
+1. 读 `docs/WORKSTREAMS.md` 的 §2–§5 和你的启动卡（§6）。
+2. 回复第一句声明身份：「我是 Wx（主题），做 Mx」。
+3. 只写自己独占目录；冻结文件只读；追加式共享文件只允许末尾追加。
+4. 需要改冻结文件 → 不改，写进汇报的「契约变更请求」。
+
+## 硬性规则
+
+- 不实现本流里程碑以外的功能；不重排 / 删除追加式文件已有内容。
+- 不跨包深路径导入；依赖方向见 `docs/WORKSTREAMS.md` §5。
+- 仓库内不得出现任何真实密钥、令牌、凭证。
+- 交付前跑 `npm run verify`，汇报按 `WORKSTREAMS.md` §7 的格式；没有证据的 AC 只能写「未验证」。
+
+## 当前进度
+
+- M0 ✅：monorepo 骨架、core 契约、`policy`/`adapters/sdk` 占位、CLI 壳与命令注册表、CI。
+- M1 下一步：W1（策略内核 + 审计链 + daemon 宿主 + 证据包）。
+
+## 本机环境注意（Windows，2026-12-14 实测）
+
+- **全局 pnpm 12 的可执行文件损坏**，不要直接敲 `pnpm`。可用：
+
+  ```powershell
+  node .local\pnpm\package\bin\pnpm.cjs <install|run ...>
+  ```
+
+  若 `.local/` 不存在（新克隆）：`npm install -g pnpm@10.34.10` 或按 README 重新放置本地 pnpm。
+- 校验脚本用 npm 也行：`npm run build` / `npm run test` / `npm run format:check` / `npm run verify`。
+- `.npmrc` 指向 npmmirror 镜像并使用 `node-linker=hoisted`（本机 Node 24 对 junction 入口的 ESM 解析异常，且只允许工作区可写）。
+- vitest 固定 `pool: 'threads'`（沙箱禁止 fork 子进程）。
+- 本机 `github.com` 直连不稳定；仓库 `.git/config` 已设本地代理 `http://127.0.0.1:7897`（不入库）。代理未开时 `git push` 会失败。
+
+## 文档索引
+
+| 文件 | 用途 |
+|---|---|
+| `docs/PROJECT-PLAN.md` | 需求、架构、验收标准、里程碑（唯一来源） |
+| `docs/WORKSTREAMS.md` | 会话分工、目录所有权、启动卡（开工必读） |
+| `README.md` | 项目简介 |

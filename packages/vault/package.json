@@ -1,0 +1,19 @@
+{
+  "name": "@boundary-manager/vault",
+  "version": "0.0.0",
+  "private": true,
+  "description": "FEAT-VAULT 加密库与 2FA",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*",
+    "@boundary-manager/crypto": "workspace:*"
+  }
+}

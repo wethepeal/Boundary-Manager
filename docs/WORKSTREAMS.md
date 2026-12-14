@@ -1,0 +1,223 @@
+# 阶段性功能开发的约束表（Workstreams）
+
+> 配套：`docs/PROJECT-PLAN.md`（需求与验收的唯一来源）· `AGENTS.md`（仓库级会话须知）
+> 目的：把每个功能大类交给一个独立会话，用「目录所有权 + 冻结契约 + 追加式扩展点」避免互相修改。
+> 状态：2026-12-14 M0 骨架已落地；M1 起按本表施工。
+
+---
+
+## 1. 怎么用
+
+1. 新会话的**第一件事**：读 `AGENTS.md` → 本文件 §2–§5 → 你的启动卡（§6）。
+2. 回复的**第一句**声明身份与范围，例如：「我是 W2（生成器 + DSH 适配 + 守卫目录），做 M2。」
+3. **只写自己的「独占目录」**。需要改冻结文件或跨流改动时不要动手，在最终汇报里写「契约变更请求」。
+4. 结束前跑 `npm run verify`（本机说明见 `AGENTS.md`），按 §7 的格式汇报。
+
+---
+
+## 2. 冻结层（所有功能会话只读）
+
+| 冻结项 | 内容 | 谁能改 |
+|---|---|---|
+| `packages/core/**` | 跨包契约：`NormalizedAction`、`Decision`、`PolicySnapshot`、`Evaluation`、`RuleModule`、`AuditEvent`、`PlatformInfo`、`Evidence*`、版本常量 | W0 / lead 会话 |
+| `packages/adapters/sdk/src/index.ts` | `Adapter` SPI（当前只有 `detect` / `normalize`；`generate` / `install` 由 W2 在 M2 回填后再冻结） | W0 / lead 会话 |
+| 根配置：`package.json`、`pnpm-workspace.yaml`、`tsconfig.base.json`、`tsconfig.json`、`vitest.config.ts`、`.npmrc`、`.gitattributes`、`.prettierrc.json`、`.prettierignore`、`.gitignore` | 工程底座 | W0 |
+| `.github/workflows/**` | CI 门禁 | W0 |
+| `docs/PROJECT-PLAN.md`、`docs/WORKSTREAMS.md`、`AGENTS.md`、`README.md` | 计划、分工与说明 | W0（可提议，不直接写） |
+| `pnpm-lock.yaml` | 依赖锁 | 仅由 `pnpm install` 产生；依赖版本升级走 W0 |
+| `apps/cli/src/index.ts`、`apps/cli/package.json`、`apps/cli/tsconfig.json` | CLI 壳（入口、参数分发） | W0 |
+| `apps/studio/src/shared/**`（W2 建立后） | Studio 主题与公共组件 | W2（其他流只读） |
+
+**契约变更流程**：功能会话在汇报里写清「改哪个文件 / 哪一行 / 为什么 / 影响谁」→ 用户或 W0 会话落地 → 破坏性变更时 `PROTOCOL_VERSION + 1` 并在计划书记录 → 通知受影响的流。
+
+---
+
+## 3. 追加式共享文件（只允许在末尾追加）
+
+| 文件 | 允许追加什么 | 谁追加 | 何时存在 |
+|---|---|---|---|
+| `apps/cli/src/commands/index.ts` | 末尾追加一条命令的 `import` 与 `commands` 数组项 | 各功能流 | M0（已存在，当前为空数组） |
+| `packages/policy/src/rules/index.ts` | 末尾追加一个 `RuleModule` 导入与登记 | 提供规则类型的流：W2 / W3 / W4 | W1（M1）建立 |
+| `packages/daemon/src/modules.ts` | 末尾追加一个 `DaemonModule` 导入与登记 | 提供守护进程能力的流：W3 / W4 / W5 / W6 | W1（M1）建立 |
+| `apps/studio/src/features/index.ts` | 末尾追加一个功能页注册 | 各功能流 | W2（M2）建立 |
+
+规则：**不改已有行、不重排、不删除**。一次追加超过 3 行，或需要改文件头部的接口定义，视为契约变更。
+文件尚未建立时，先在汇报里写「依赖 Wx 建立扩展点」，不要自己新建同名文件。
+
+---
+
+## 4. 工作流总表（约束表）
+
+> 通用禁令（下表不再重复）：不得触碰冻结层、不得写其他流的独占目录、不得实现本流里程碑以外的功能。
+
+| 代号 | 会话主题 | 计划书章节 | 里程碑 | 独占目录（可写） | 交付物与出口验收 | 前置依赖 |
+|---|---|---|---|---|---|---|
+| **W0** | 契约与工程底座 | §4.3、§5、§10 | M0 ✅ 已完成 | `packages/core/**`、`packages/adapters/sdk/**`、根配置、`.github/**`、`docs/**`、`AGENTS.md`、`README.md`、`apps/cli/src/index.ts`、`apps/cli/src/commands/index.ts` | core 契约类型、monorepo、构建/测试/格式门禁、`bm` 壳。后续只处理契约变更与基础设施 | — |
+| **W1** | 策略内核 + 审计链 + 守护进程宿主 + 证据包 | §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2 | M1 | `packages/policy/**`、`packages/evidence/**`、`packages/daemon/**`、`apps/cli/src/commands/audit.ts`、`apps/cli/src/commands/evidence.ts` | 规则引擎 `evaluate`、规则注册表、快照签发/验签、默认与降级语义；`bmd` 宿主（发现文件、127.0.0.1 随机端口、启动令牌、路由、`DaemonModule` 接口、`modules.ts`）；SQLite 审计 + 哈希链 + 锚点；`bm audit`、`bm evidence export/verify`。出口：规则单测 ≥50 例、篡改定位、**AC-AU-1/2、AC-EV-1…5**、判定 p95 < 5ms（1000 规则 bench） | W0 |
+| **W2** | 生成器 + DSH 适配 + 守卫目录 | §3.2、§3.3、§5.4、§6.1、§6.7、§7.1 | M2 | `packages/guard/**`、`packages/adapters/dsh/**`、`templates/**`、`apps/studio/**`、`apps/cli/src/commands/build.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`（建立）、`studio/src/features/index.ts`（建立） | guard 规则模块（7 级 rwe、`ExecAllowlist` 登记制、路径规范化、最长前缀与例外）；Studio（应用壳 + 功能开关/环境检测/守卫目录树/生成页/产物页）；DSH bundle 模板与生成（幂等、manifest、sha256）；拦截点 `tools/pre-execute`、`ctx.tools.guard`、`fs/*-intent`、`cua/*`、`tools/post-execute`。出口：**AC-G-1/2/4/6/7/8、AC-ST-1…4**；AC-EV-1/4 联调；产物在 DSH 0.3.0-rc.1 上可安装生效 | W0；W1 的 policy/evidence/daemon 接口（UI/模板可与 W1 后半并行） |
+| **W3** | 网络与浏览器管理 | §6.2、§7.1 | M3 | `packages/net/**`、`apps/studio/src/features/net/**`、`apps/cli/src/commands/net.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`、`daemon/src/modules.ts`、`studio/src/features/index.ts` | URL 规则模块（host/path/regex、黑白名单、规范化）；CDP 桥（可选增强，降级要在 UI 明示）；支付弹窗与异常外发检测；守护进程模块；Studio 页。出口：**AC-N-1…6** 全绿；降级路径可用 | W1、W2 |
+| **W4** | 软件禁用 | §6.3 | M4 | `packages/app/**`、`apps/studio/src/features/app/**`、`apps/cli/src/commands/app.ts`；追加式：同 W3 | 软件清单、进程采样（WMI）、命中启停拦截、杀进程、中断联动、App 规则模块、Studio 页。出口：**AC-A-1…5** 全绿；不误杀人类进程 | W1、W2 |
+| **W5** | 加密库 + 2FA | §6.4、§6.5 | M5 | `packages/crypto/**`、`packages/vault/**`、`apps/studio/src/features/vault/**`、`apps/cli/src/commands/secret.ts`；追加式：同上 | KEK（Windows DPAPI）+ DEK + AES-256-GCM + AAD；注入式执行（明文不出守护进程）；MCP 工具面（`bm.secret.list/use/read`）；TOTP + challenge/lease（一次性、绑定 intentDigest）；Studio 页。出口：**AC-V-1…6、AC-2-1…5** 全绿 | W1（DaemonModule / MCP 通道）、W2（Studio 壳、bundle 中 MCP 客户端占位） |
+| **W6** | 项目脱敏扫描 | §6.6 | M6 | `packages/scan/**`、`apps/studio/src/features/scan/**`、`apps/cli/src/commands/scan.ts`；追加式：同上 | 规则包 v1、熵检测、git 历史流式扫描、等级 L0–L4、JSON/MD/SARIF 报告、黑白名单、`bm scan`、Studio 页。出口：**AC-S-1…6**；10 万行 < 60s | W0；daemon 记录模块依赖 W1 |
+| **W7** | 硬化与交付 | §9、§11 M7、§12 | M7 | `scripts/**`、`tests/e2e/**`、`tests/redteam/**`（其余只读，缺陷回给对应流或走契约变更请求） | 安装/卸载/自启、`bm doctor` 完整版、性能优化、红队用例执行与记录、证据包增强（summary 模板、离线审核说明）。出口：红队 80% 被拦或明确记录为已知洞；安装→卸载全流程可复现 | M0–M6 |
+
+---
+
+## 5. 跨流调用规则
+
+1. **只从包名公共入口导入**：`@boundary-manager/<pkg>`；禁止 `@boundary-manager/core/src/...` 之类深路径（`exports` 只开放 `.`）。
+2. **依赖方向（不得反向，不得新增环）**：
+
+   ```
+   core ← 所有包
+   core + guard + net + app ← policy          （policy 不依赖 daemon / 文件系统 / 网络）
+   core ← evidence
+   core ← crypto ← vault
+   core ← guard / net / app / scan            （功能包之间互不依赖）
+   core ← adapters/sdk ← adapters/dsh ← guard
+   policy、evidence、功能包 ← daemon / cli     （反向禁止）
+   ```
+
+3. **依赖已在 M0 预声明**：`policy` 依赖 guard/net/app、`daemon` 依赖全部功能包、`cli` 依赖全部包与 daemon/dsh。因此功能流**不需要**改别人的 `package.json` 就能被集成；如需新依赖，只加在自己的包内并在汇报里列出。
+4. **规则类型**：实现 `RuleModule`（在 `@boundary-manager/core`），在 `packages/policy/src/rules/index.ts` 末尾追加登记。规则模块必须是纯函数。
+5. **守护进程能力**：实现 `DaemonModule`（W1 在 `packages/daemon` 导出），在 `packages/daemon/src/modules.ts` 末尾追加登记。模块不得互相 import。
+6. **Studio 页面**：放在 `apps/studio/src/features/<feature>/`，通过 `apps/studio/src/features/index.ts` 末尾追加注册；公共组件与主题在 `apps/studio/src/shared/**`（只读）。
+7. **CLI 子命令**：实现在 `apps/cli/src/commands/<feature>.ts`，在 `apps/cli/src/commands/index.ts` 末尾追加一项。
+8. **不得跨流调用内部文件**；只能调用对方的公共导出。需要的导出不存在 → 契约变更请求。
+
+---
+
+## 6. 会话启动卡（直接复制给新会话）
+
+### W1
+
+```text
+你是 Boundary Manager 的 W1 会话：策略内核 + 审计链 + 守护进程宿主 + 证据包（里程碑 M1）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2、§11 M1。
+可写：packages/policy/**、packages/evidence/**、packages/daemon/**、apps/cli/src/commands/audit.ts、apps/cli/src/commands/evidence.ts；追加式：apps/cli/src/commands/index.ts（仅追加）。
+其余只读（core、sdk、根配置、CI、docs、其他功能包）。
+目标：
+1) policy.evaluate：规则引擎 + 规则注册表（RuleModule 来自 @boundary-manager/core）+ 快照签发/验签 + 默认与降级语义；
+2) daemon：bmd 宿主（runtime.json 发现文件、127.0.0.1 随机端口、启动令牌、路由、DaemonModule 接口、packages/daemon/src/modules.ts）、SQLite 审计 + 哈希链 + 每日锚点；
+3) evidence：bm evidence export/verify（离线验签、重算链、manifest 校验、declaration 必填字段）；
+4) 测试：规则单测 ≥50、篡改可定位、AC-AU-1/2、AC-EV-1…5、1000 规则 p95 < 5ms。
+不要做：不实现 guard/net/app 的规则模块；不写 Studio/模板/密钥库；不改 core 类型（需要就写契约变更请求）。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据（命令+输出摘要）、契约变更请求、遗留风险。
+```
+
+### W2
+
+```text
+你是 Boundary Manager 的 W2 会话：生成器 + DSH 适配 + 守卫目录（里程碑 M2）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §3.2、§3.3、§5.4、§6.1、§6.7、§7.1、§11 M2。
+可写：packages/guard/**、packages/adapters/dsh/**、templates/**、apps/studio/**、apps/cli/src/commands/build.ts；追加式：apps/cli/src/commands/index.ts、packages/policy/src/rules/index.ts（由你建立）、apps/studio/src/features/index.ts（由你建立）。
+其余只读（core、sdk、policy/evidence/daemon 的公共接口、根配置、CI、docs、其他功能包）。
+目标：
+1) guard 规则模块：7 级 rwe、ExecAllowlist 登记制（DEC-6）、路径规范化（符号链接/../UNC/8.3/大小写）、最长前缀与例外、RuleModule 实现；
+2) Studio（Vite+React 本地网页）：应用壳、环境检测、功能开关、守卫目录树、生成页、产物页；建包时一次性声明对各功能包的依赖；
+3) adapter-dsh：工具语义映射（read/write/edit/delete/grep/glob/bash/pwsh/web/cua）、bundle 生成（templates/dsh-bundle、locale/icon/DETAIL、manifest sha256、幂等）、tools/pre-execute、ctx.tools.guard、fs/*-intent、cua/*、tools/post-execute、证据包导出入；
+4) 在真实 DSH 0.3.0-rc.1 上实测产物可安装、可生效。
+出口：AC-G-1/2/4/6/7/8、AC-ST-1…4 全绿；AC-EV-1/4 与 W1 联调；不要实现 M3+ 功能。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W3
+
+```text
+你是 Boundary Manager 的 W3 会话：网络与浏览器管理（里程碑 M3）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.2、§7.1、§11 M3。
+可写：packages/net/**、apps/studio/src/features/net/**、apps/cli/src/commands/net.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加）。
+其余只读。
+目标：URL 规则模块（host/path/regex、黑/白名单、规范化：punycode/userinfo/端口/尾点/重定向链）；CDP 桥（可选增强，未启用时在 UI 明示降级）；支付弹窗与异常外发检测；守护进程模块；Studio 页；CLI 命令。
+出口：AC-N-1…6 全绿；降级路径可用且 UI 明示。
+不要做：不实现 W4/W5/W6 的功能；不改 Studio 共享组件与根配置。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W4
+
+```text
+你是 Boundary Manager 的 W4 会话：软件禁用（里程碑 M4）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.3、§11 M4。
+可写：packages/app/**、apps/studio/src/features/app/**、apps/cli/src/commands/app.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加）。
+其余只读。
+目标：软件清单（注册表/AppX/安装目录）；WMI 进程采样与新增进程事件；禁用命中时杀进程并联动中断；人类自行启动不误杀；Studio 页；CLI 命令。
+出口：AC-A-1…5 全绿；采样开销达标；杀进程失败要如实上报。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W5
+
+```text
+你是 Boundary Manager 的 W5 会话：加密库 + 双因素认证（里程碑 M5）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.4、§6.5、§9、§11 M5。
+可写：packages/crypto/**、packages/vault/**、apps/studio/src/features/vault/**、apps/cli/src/commands/secret.ts；追加式：commands/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（仅追加）。
+其余只读。
+目标：KEK（Windows DPAPI）+ DEK + AES-256-GCM + AAD；注入式执行（明文不出守护进程，租约一次性）；MCP 工具面 bm.secret.list/use/read；TOTP challenge/lease（绑定 intentDigest）；`bm secret`；Studio 页。
+出口：AC-V-1…6、AC-2-1…5 全绿。
+不要做：不改 templates（bundle 的 MCP 客户端占位由 W2 在 M2 预留；缺口写契约变更请求）。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W6
+
+```text
+你是 Boundary Manager 的 W6 会话：项目脱敏扫描（里程碑 M6）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.6、§11 M6。
+可写：packages/scan/**、apps/studio/src/features/scan/**、apps/cli/src/commands/scan.ts；追加式：commands/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（仅追加）。
+其余只读。
+目标：规则包 v1、熵检测、git 历史流式扫描、等级 L0–L4、JSON/MD/SARIF 报告、黑白名单、`bm scan`、Studio 页；默认不联网。
+出口：AC-S-1…6 全绿；10 万行 < 60s；报告默认不含明文。
+完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W7
+
+```text
+你是 Boundary Manager 的 W7 会话：硬化与交付（里程碑 M7）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §9、§11 M7、§12。
+可写：scripts/**、tests/e2e/**、tests/redteam/**。其余只读；缺陷回给对应流或在汇报里提契约变更请求。
+目标：安装/卸载/自启；bm doctor 完整版；性能优化；红队清单执行并记录；证据包增强（summary 模板、离线审核说明）。
+出口：红队 80% 被拦或明确记录为已知洞；安装→卸载全流程可复现。
+完成标准：npm run verify 全绿；汇报含证据与遗留风险。
+```
+
+---
+
+## 7. 汇报格式（每个功能会话结束必须给）
+
+```text
+身份：Wx / 里程碑
+改动：一句话 + 涉及文件数
+AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测试文件路径）
+命令：npm run verify 结果（通过/失败）
+未完成 / 已知问题：
+契约变更请求（或"无"）：
+遗留风险：
+```
+
+**不要**把 AC 标成通过而没有证据；没有证据的写「未验证」。
+
+---
+
+## 8. 并行与分支
+
+- **最稳的用法是串行**：一次只开一个功能会话，做完、合并、关掉，再开下一个。
+- 要并行时，用 git worktree 给每个会话独立工作树，避免两个会话同时改同一个文件：
+
+  ```powershell
+  git worktree add ..\bm-w3 -b feat/w3-net
+  # 新工作树里重装依赖：
+  node ..\Boundary_Manager\.local\pnpm\package\bin\pnpm.cjs install
+  ```
+
+- 并行会话**不得同时修改追加式共享文件**；后提交的一方做 rebase 后在末尾补自己的追加。
+- 并行只应按 §5 的依赖方向进行：`W2（UI/模板）∥ W1（策略/审计）`、`W3 ∥ W4`、`W5 ∥ W6` 是允许的；`W1` 未落地前，W3/W4/W5 不要开工（接口不存在）。
+
+---
+
+## 9. 变更历史
+
+| 日期 | 变更 |
+|---|---|
+| 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |

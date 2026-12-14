@@ -53,3 +53,7 @@ pnpm-debug.log*
 # 临时
 tmp/
 .tmp/
+
+# 本地工具与 pnpm store
+.local/
+.pnpm-store/

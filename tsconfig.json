@@ -1,0 +1,44 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/policy"
+    },
+    {
+      "path": "./packages/evidence"
+    },
+    {
+      "path": "./packages/daemon"
+    },
+    {
+      "path": "./packages/guard"
+    },
+    {
+      "path": "./packages/net"
+    },
+    {
+      "path": "./packages/app"
+    },
+    {
+      "path": "./packages/crypto"
+    },
+    {
+      "path": "./packages/vault"
+    },
+    {
+      "path": "./packages/scan"
+    },
+    {
+      "path": "./packages/adapters/sdk"
+    },
+    {
+      "path": "./packages/adapters/dsh"
+    },
+    {
+      "path": "./apps/cli"
+    }
+  ]
+}

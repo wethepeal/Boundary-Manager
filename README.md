@@ -2,7 +2,7 @@
 
 给「会用电脑的 AI」装的边界防火墙：规定 AI 能碰什么、碰的时候留下什么证据、越界时如何被拦住。
 
-> 状态：**架构设计阶段（v0.2，7 项产品决策已闭环）**。代码尚未开始，按 [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) 的里程碑推进。
+> 状态：**M0 工程骨架已完成**（基于计划书 v0.2，7 项产品决策已闭环）。下一步 M1（W1：策略内核 + 审计链 + daemon 宿主 + 证据包），里程碑见 [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) §11。
 
 ## v1 定位
 
@@ -40,23 +40,31 @@
 | 文件 | 内容 |
 |---|---|
 | [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) | 项目计划书 v0.2：威胁模型、架构、6 大功能设计、证据包规格、验收标准、里程碑（M0–M7）与 v2 路线 |
+| [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点、W0–W7 启动卡 |
+| [`AGENTS.md`](AGENTS.md) | 仓库会话须知（每个新会话开工前必读） |
 
-## 仓库结构（规划）
+## 仓库结构
 
 ```
-apps/studio     本地生成器网页（Vite + React）
-apps/cli        bm 命令
-packages/core   类型与审计信封
-packages/policy 纯函数策略引擎（插件/守护进程共用）
-packages/daemon 本地守护进程 bmd
-packages/crypto 密钥层级与加密
-packages/vault  加密库
-packages/scan   脱敏扫描器
-packages/adapters/{sdk,dsh,codex,claude-code}
-templates/      生成产物模板
-docs/           设计与计划
-tests/          单测 / 集成 / 端到端 / 红队
+apps/studio       本地生成器网页（Vite + React）
+apps/cli          bm 命令（壳 + 子命令注册表）
+packages/core     跨包契约类型（冻结）
+packages/policy   纯函数策略引擎 + 规则注册表
+packages/evidence 证据包导出 / 离线 verify
+packages/daemon   本地守护进程 bmd 宿主 + 审计链
+packages/guard    守卫目录规则（FEAT-GUARD）
+packages/net      网络与浏览器（FEAT-NET）
+packages/app      软件禁用（FEAT-APP）
+packages/crypto   密钥原语（DPAPI / AES-GCM）
+packages/vault    加密库 + 2FA（FEAT-VAULT）
+packages/scan     脱敏扫描（FEAT-SCAN）
+packages/adapters/{sdk,dsh}
+templates/        生成产物模板
+docs/             计划书、会话分工约束表
+tests/            集成 / 端到端 / 红队
 ```
+
+目录所有权与可写范围见 [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md)。
 
 ## 明确不承诺
 
@@ -65,9 +73,10 @@ tests/          单测 / 集成 / 端到端 / 红队
 ## 开发
 
 ```powershell
-pnpm install
-pnpm build
-pnpm test
+# 本机全局 pnpm 可执行文件损坏，用仓库内的本地副本（详见 AGENTS.md）
+node .local\pnpm\package\bin\pnpm.cjs install
+npm run verify   # tsc -b + vitest run + prettier --check
+node apps\cli\dist\index.js --version
 ```
 
-Node `>= 24`，pnpm workspace，Conventional Commits。
+Node `>= 24`，pnpm workspace（hoisted 布局），Conventional Commits。环境注意（镜像源、vitest 线程池、代理）见 [`AGENTS.md`](AGENTS.md)。

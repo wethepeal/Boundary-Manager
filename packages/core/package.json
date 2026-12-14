@@ -1,0 +1,16 @@
+{
+  "name": "@boundary-manager/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "跨包类型契约",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {}
+}

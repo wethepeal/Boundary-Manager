@@ -1,0 +1,41 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../../packages/core"
+    },
+    {
+      "path": "../../packages/policy"
+    },
+    {
+      "path": "../../packages/evidence"
+    },
+    {
+      "path": "../../packages/guard"
+    },
+    {
+      "path": "../../packages/net"
+    },
+    {
+      "path": "../../packages/app"
+    },
+    {
+      "path": "../../packages/vault"
+    },
+    {
+      "path": "../../packages/scan"
+    },
+    {
+      "path": "../../packages/daemon"
+    },
+    {
+      "path": "../../packages/adapters/dsh"
+    }
+  ]
+}

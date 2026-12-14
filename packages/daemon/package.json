@@ -1,0 +1,25 @@
+{
+  "name": "@boundary-manager/daemon",
+  "version": "0.0.0",
+  "private": true,
+  "description": "本地守护进程 bmd 宿主",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*",
+    "@boundary-manager/policy": "workspace:*",
+    "@boundary-manager/evidence": "workspace:*",
+    "@boundary-manager/guard": "workspace:*",
+    "@boundary-manager/net": "workspace:*",
+    "@boundary-manager/app": "workspace:*",
+    "@boundary-manager/vault": "workspace:*",
+    "@boundary-manager/scan": "workspace:*"
+  }
+}

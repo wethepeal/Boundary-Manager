@@ -1,0 +1,25 @@
+{
+  "name": "boundary-manager",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Boundary Manager monorepo",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "tsc -b && vitest run && prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
