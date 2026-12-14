@@ -23,8 +23,9 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 
 ## 当前进度
 
-- M0 ✅：monorepo 骨架、core 契约、`policy`/`adapters/sdk` 占位、CLI 壳与命令注册表、CI。
-- M1 下一步：W1（策略内核 + 审计链 + daemon 宿主 + 证据包）。
+- M0 ✅：monorepo 骨架、core 契约、占位包、CLI 壳与命令注册表、CI。
+- M1 ✅（tag `m1`）：策略内核 + 审计链 + daemon 宿主 + 证据包；验收遗留见 `docs/PROGRESS.md` §3.1。
+- M2 下一棒：W2（生成器 + DSH 适配 + 守卫目录）。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 

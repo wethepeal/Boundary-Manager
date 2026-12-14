@@ -12,8 +12,8 @@
 | 里程碑 | 工作流 | 状态 | 验收日期 | 验收结论 | 证据 / 备注 |
 |---|---|---|---|---|---|
 | M0 工程骨架 | W0 | ✅ 已验收 | 2026-12-14 | 通过 | commit `b59b922`；CI run #1 success；本地 `verify` 通过；tag `m0` |
-| M1 策略内核 + 审计链 + 证据包 | W1 | ⏳ 进行中 | — | — | 启动卡见 `WORKSTREAMS.md` §6-W1 |
-| M2 生成器 + DSH 适配 + 守卫目录 | W2 | ⬜ 未开始 | — | — | 依赖 W1 接口（UI/模板可与 W1 并行） |
+| M1 策略内核 + 审计链 + 证据包 | W1 | ✅ 已验收 | 2026-12-15 | 通过（4 项非阻塞遗留，见 §3.1） | commit `1251d2f`；188 tests / 9 files；bench p95=157µs；tag `m1` |
+| M2 生成器 + DSH 适配 + 守卫目录 | W2 | ⬜ 未开始（下一棒） | — | — | 启动卡见 `WORKSTREAMS.md` §6-W2；W1 接口已就绪 |
 | M3 网络与浏览器 | W3 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M4 软件禁用 | W4 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
@@ -34,8 +34,8 @@
 | 加密库 | AC-V-1…6 | W5 | ⬜ | — |
 | 双因素认证 | AC-2-1…5 | W5 | ⬜ | — |
 | 脱敏扫描 | AC-S-1…6 | W6 | ⬜ | — |
-| 审计 | AC-AU-1、AC-AU-2 | W1 | ⬜ | — |
-| 证据包 | AC-EV-1…5 | W1（W2 参与 AC-EV-1/4 联调） | ⬜ | — |
+| 审计 | AC-AU-1、AC-AU-2 | W1 | ✅ | AC-AU-1：`packages/daemon/test/audit-store.test.ts`（逐位篡改定位）；AC-AU-2：无删除/编辑 API + `host.test.ts` 路由面断言（插件工具面在 M2 继续保证） |
+| 证据包 | AC-EV-1…5 | W1 | ✅（证据包本体；M2 接入联调） | `packages/evidence/test/{bundle,overlap,chain}.test.ts`、`packages/daemon/test/export.test.ts`；CLI `bm evidence export/verify` |
 | 生成器 | AC-ST-1…4 | W2 | ⬜ | — |
 
 ---
@@ -45,6 +45,15 @@
 | 日期 | 变更 | 原因 | 影响范围 | 落地提交 |
 |---|---|---|---|---|
 | — | — | — | — | — |
+
+### 3.1 验收遗留（非阻塞，按序处理）
+
+| # | 事项 | 建议处理 | 影响 |
+|---|---|---|---|
+| F-1 | `bm evidence verify` 未暴露信任锚：`@boundary-manager/evidence` 已支持 `trustedPublicKeyPem`，但 CLI 没有 `--trusted-key`；默认 verify 只证明「包内自洽」，不能证明「由某台已知设备签发」 | W1 小补丁（加 CLI 参数）或并入 M7 证据包增强 | 证据包的真实性锚定 |
+| F-2 | `bm evidence export --session <id>` 的 sessionId 是标签；事件集是时间范围内的连续链段（可能包含其他会话事件），summary 写「目标会话」有误读风险 | W2 在 Studio 导出入口写明，或 W1 调整 summary 文案 | 证据表述准确性 |
+| F-3 | 策略快照用 HMAC 签名，插件验签需要同一设备密钥；密钥如何下发到插件且不进入压缩包，需在 M2 设计（安装脚本读取发现文件/数据目录，或改非对称签名） | W2 在 M2 处理；必要时提契约变更请求 | 插件验签与离线降级 |
+| F-4 | W1 交回时未 commit/push、未附最终汇报，本次由 lead 核对仓库证据后代为提交 | 后续会话交回前先 commit 并按 `WORKSTREAMS.md` §7 汇报 | 流程 |
 
 ---
 
@@ -102,4 +111,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**W1（M1）**：启动卡见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md) §6-W1。
+**W2（M2）**：启动卡见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md) §6-W2（开工前先看本文件 §3.1 的 F-1…F-4）。
