@@ -1,6 +1,6 @@
 /**
  * 命令注册表（**追加式共享文件**，见 docs/WORKSTREAMS.md §3）。
- * 只允许在数组末尾追加一项；不要重排、改写或删除已有项。
+ * 只允许在文件末尾追加「import + commands.push(...)」；不要重排、改写或删除已有项。
  * 命令实现放在 apps/cli/src/commands/<feature>.ts，由该功能的 workstream 拥有。
  */
 export interface CliCommand {
@@ -10,4 +10,9 @@ export interface CliCommand {
   run(argv: readonly string[]): Promise<number> | number;
 }
 
-export const commands: readonly CliCommand[] = [];
+export const commands: CliCommand[] = [];
+
+// [追加式] 下方只允许在文件末尾继续追加 import 与 commands.push(...)
+import { auditCommand } from './audit.js';
+import { evidenceCommand } from './evidence.js';
+commands.push(auditCommand, evidenceCommand);

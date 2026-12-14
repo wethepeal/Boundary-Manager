@@ -36,7 +36,7 @@
 
 | 文件 | 允许追加什么 | 谁追加 | 何时存在 |
 |---|---|---|---|
-| `apps/cli/src/commands/index.ts` | 末尾追加一条命令的 `import` 与 `commands` 数组项 | 各功能流 | M0（已存在，当前为空数组） |
+| `apps/cli/src/commands/index.ts` | 末尾追加一条命令的 `import` 与 `commands.push(...)` | 各功能流 | M0（已存在；W1 已追加 audit/evidence） |
 | `packages/policy/src/rules/index.ts` | 末尾追加一个 `RuleModule` 导入与登记 | 提供规则类型的流：W2 / W3 / W4 | W1（M1）建立 |
 | `packages/daemon/src/modules.ts` | 末尾追加一个 `DaemonModule` 导入与登记 | 提供守护进程能力的流：W3 / W4 / W5 / W6 | W1（M1）建立 |
 | `apps/studio/src/features/index.ts` | 末尾追加一个功能页注册 | 各功能流 | W2（M2）建立 |

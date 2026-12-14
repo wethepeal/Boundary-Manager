@@ -12,6 +12,9 @@
       "default": "./dist/index.js"
     }
   },
+  "bin": {
+    "bmd": "./dist/bin.js"
+  },
   "dependencies": {
     "@boundary-manager/core": "workspace:*",
     "@boundary-manager/policy": "workspace:*",
