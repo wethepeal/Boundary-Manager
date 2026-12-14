@@ -55,6 +55,7 @@
 | **W0** | 契约与工程底座 | §4.3、§5、§10 | M0 ✅ 已完成 | `packages/core/**`、`packages/adapters/sdk/**`、根配置、`.github/**`、`docs/**`、`AGENTS.md`、`README.md`、`apps/cli/src/index.ts`、`apps/cli/src/commands/index.ts` | core 契约类型、monorepo、构建/测试/格式门禁、`bm` 壳。后续只处理契约变更与基础设施 | — |
 | **W1** | 策略内核 + 审计链 + 守护进程宿主 + 证据包 | §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2 | M1 | `packages/policy/**`、`packages/evidence/**`、`packages/daemon/**`、`apps/cli/src/commands/audit.ts`、`apps/cli/src/commands/evidence.ts` | 规则引擎 `evaluate`、规则注册表、快照签发/验签、默认与降级语义；`bmd` 宿主（发现文件、127.0.0.1 随机端口、启动令牌、路由、`DaemonModule` 接口、`modules.ts`）；SQLite 审计 + 哈希链 + 锚点；`bm audit`、`bm evidence export/verify`。出口：规则单测 ≥50 例、篡改定位、**AC-AU-1/2、AC-EV-1…5**、判定 p95 < 5ms（1000 规则 bench） | W0 |
 | **W2** | 生成器 + DSH 适配 + 守卫目录 | §3.2、§3.3、§5.4、§6.1、§6.7、§7.1 | M2 | `packages/guard/**`、`packages/adapters/dsh/**`、`templates/**`、`apps/studio/**`、`apps/cli/src/commands/build.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`（建立）、`studio/src/features/index.ts`（建立） | guard 规则模块（7 级 rwe、`ExecAllowlist` 登记制、路径规范化、最长前缀与例外）；Studio（应用壳 + 功能开关/环境检测/守卫目录树/生成页/产物页）；DSH bundle 模板与生成（幂等、manifest、sha256）；拦截点 `tools/pre-execute`、`ctx.tools.guard`、`fs/*-intent`、`cua/*`、`tools/post-execute`。出口：**AC-G-1/2/4/6/7/8、AC-ST-1…4**；AC-EV-1/4 联调；产物在 DSH 0.3.0-rc.1 上可安装生效 | W0；W1 的 policy/evidence/daemon 接口（UI/模板可与 W1 后半并行） |
+| **W8** | 本地启动器与隔离开发环境（插队 M2.5） | §3.1、§4.1、§11 M2.5、AC-L | M2.5 | `scripts/**`、根 `start-bm.cmd`、`apps/studio/server.mjs`、`apps/studio/server/api.mjs`、`apps/studio/README.md`、`apps/cli/src/commands/studio.ts`；追加式：`commands/index.ts`；**预授权**：根 `package.json` 仅 `scripts` 字段、根 `README.md` 开发段落 | `scripts/dev.mjs`（`npm run dev` 冷启动、隔离数据目录、拉起/回收 `bmd` + Studio、自动开浏览器）+ 根 `start-bm.cmd` 双击壳；关闭 F-5（Studio 随机端口 + 一次性 token 入口 + Host/Origin 校验）与 F-6（`bm studio` + README 启动命令）。出口：**AC-L-1…6** 全绿 | W0、W2（已就绪） |
 | **W3** | 网络与浏览器管理 | §6.2、§7.1 | M3 | `packages/net/**`、`apps/studio/src/features/net/**`、`apps/cli/src/commands/net.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`、`daemon/src/modules.ts`、`studio/src/features/index.ts` | URL 规则模块（host/path/regex、黑白名单、规范化）；CDP 桥（可选增强，降级要在 UI 明示）；支付弹窗与异常外发检测；守护进程模块；Studio 页。出口：**AC-N-1…6** 全绿；降级路径可用 | W1、W2 |
 | **W4** | 软件禁用 | §6.3 | M4 | `packages/app/**`、`apps/studio/src/features/app/**`、`apps/cli/src/commands/app.ts`；追加式：同 W3 | 软件清单、进程采样（WMI）、命中启停拦截、杀进程、中断联动、App 规则模块、Studio 页。出口：**AC-A-1…5** 全绿；不误杀人类进程 | W1、W2 |
 | **W5** | 加密库 + 2FA | §6.4、§6.5 | M5 | `packages/crypto/**`、`packages/vault/**`、`apps/studio/src/features/vault/**`、`apps/cli/src/commands/secret.ts`；追加式：同上 | KEK（Windows DPAPI）+ DEK + AES-256-GCM + AAD；注入式执行（明文不出守护进程）；MCP 工具面（`bm.secret.list/use/read`）；TOTP + challenge/lease（一次性、绑定 intentDigest）；Studio 页。出口：**AC-V-1…6、AC-2-1…5** 全绿 | W1（DaemonModule / MCP 通道）、W2（Studio 壳、bundle 中 MCP 客户端占位） |
@@ -121,6 +122,22 @@
 处理遗留：F-3（策略快照验签密钥如何下发到插件且不进入压缩包；见计划书 §9.1 与 §3.3，写清设计与实现）；F-2（证据导出的 sessionId 语义在 UI 写清）；F-1 不阻塞。
 出口：AC-G-1/2/4/6/7/8、AC-ST-1…4 全绿；AC-EV-1/4 与 W1 联调；不要实现 M3+ 功能。
 完成标准：npm run verify 全绿；已 commit（建议 feat(m2): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W8
+
+```text
+你是 Boundary Manager 的 W8 会话：本地启动器与隔离开发环境（里程碑 M2.5，插在 M2 与 M3 之间）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-5、F-6）→ docs/PROJECT-PLAN.md 的 §3.1、§4.1、§11 M2.5 与 AC-L。
+可写：scripts/**、根 start-bm.cmd、apps/studio/server.mjs、apps/studio/server/api.mjs、apps/studio/README.md、apps/cli/src/commands/studio.ts；追加式：apps/cli/src/commands/index.ts（仅追加 import + push）；预授权修改：根 package.json 仅 scripts（新增 dev/start 等，不改依赖）、根 README.md 的开发段落。
+其余只读（core、policy、evidence、daemon、guard、net/app/vault/scan、adapters、apps/studio/src/**、根配置其余字段、CI、docs）。
+目标：
+1) scripts/dev.mjs：npm run dev 单入口。检查 Node 版本；缺 node_modules 时安装依赖（优先 node .local\pnpm\package\bin\pnpm.cjs，其次 pnpm）；缺构建产物时构建（tsc -b + vite build）；选可用端口；用仓库内隔离数据目录（默认 .local\dev-data，可用 --data-dir 覆盖）；拉起 bmd（已在运行则复用，依据 runtime.json/端口探测）、拉起 Studio；打开浏览器到带一次性 token 的入口；Ctrl+C/异常退出时回收两个子进程；打印清晰的地址、数据目录、停止方式。
+2) 根 start-bm.cmd：Windows 双击壳（参照 Z:\AgentPlugins\start-dsh.cmd 的风格，但不要依赖它的路径）。调用 scripts/dev.mjs 或等价逻辑；出错时 pause 并给中文原因；支持参数（--port、--data-dir、--config、--no-open、--rebuild）。
+3) Studio 鉴权（关闭 F-5）：默认随机端口（--port 可固定）；启动生成一次性 token，浏览器入口 http://127.0.0.1:<port>/?token=... 校验后设 HttpOnly + SameSite=Strict 签名 cookie；未认证的 /api/* 返回 401；校验 Host（仅 127.0.0.1/localhost）与 Origin；Vite dev middleware 模式与静态构建模式都要可用；更新 apps/studio/test/server-api.test.ts 覆盖 401 / Host / Origin / token 换 cookie。
+4) bm studio 命令（关闭 F-6）：启动 Studio（参数转发），从包路径定位仓库根；修正 apps/studio/README.md 里会报错的 pnpm 命令与根 README 开发说明。
+5) 设计约束（AC-L-6）：启动器不硬编码功能清单，不因后续功能（W3–W6）增加而需要改脚本；若某功能新增独立进程/端口，由该功能在汇报里提出启动器变更需求。
+出口验收：AC-L-1…6（计划书 §11）全绿；实测一次冷启动（无 node_modules/产物）或在报告中说明等价验证；npm run verify 全绿（含 Studio typecheck/build）；已 commit（建议 feat(m2.5): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
 ```
 
 ### W3
@@ -216,6 +233,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 
 - 并行会话**不得同时修改追加式共享文件**；后提交的一方做 rebase 后在末尾补自己的追加。
 - 并行只应按 §5 的依赖方向进行：`W2（UI/模板）∥ W1（策略/审计）`、`W3 ∥ W4`、`W5 ∥ W6` 是允许的；`W1` 未落地前，W3/W4/W5 不要开工（接口不存在）。
+- **M2.5（W8 启动器）排在 M3 之前**：W8 与 W3 文件基本不重叠，但都会追加 `apps/cli/src/commands/index.ts`，建议先做 W8 再做 W3；W8 完成后手动测试从「一条命令/双击」开始。
 
 ---
 
@@ -223,4 +241,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 
 | 日期 | 变更 |
 |---|---|
+| 2026-12-15 | 新增 W8（M2.5 本地启动器与隔离开发环境）、AC-L-1…6、W8 启动卡；M2.5 插入 M2 与 M3 之间 |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |
