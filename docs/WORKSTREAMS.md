@@ -11,7 +11,7 @@
 1. 新会话的**第一件事**：读 `AGENTS.md` → 本文件 §2–§5 → 你的启动卡（§6）。
 2. 回复的**第一句**声明身份与范围，例如：「我是 W2（生成器 + DSH 适配 + 守卫目录），做 M2。」
 3. **只写自己的「独占目录」**。需要改冻结文件或跨流改动时不要动手，在最终汇报里写「契约变更请求」。
-4. 结束前跑 `npm run verify`（本机说明见 `AGENTS.md`），按 §7 的格式汇报。
+4. 结束前跑 `npm run verify`（本机说明见 `AGENTS.md`）**并 commit**（不要留未提交改动），按 §7 的格式汇报。
 
 ---
 
@@ -109,16 +109,18 @@
 
 ```text
 你是 Boundary Manager 的 W2 会话：生成器 + DSH 适配 + 守卫目录（里程碑 M2）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §3.2、§3.3、§5.4、§6.1、§6.7、§7.1、§11 M2。
-可写：packages/guard/**、packages/adapters/dsh/**、templates/**、apps/studio/**、apps/cli/src/commands/build.ts；追加式：apps/cli/src/commands/index.ts、packages/policy/src/rules/index.ts（由你建立）、apps/studio/src/features/index.ts（由你建立）。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（M1 验收遗留 F-1…F-4）→ docs/PROJECT-PLAN.md 的 §3.2、§3.3、§5.4、§6.1、§6.7、§7.1、§11 M2。
+可写：packages/guard/**、packages/adapters/dsh/**、templates/**、apps/studio/**、apps/cli/src/commands/build.ts；追加式：apps/cli/src/commands/index.ts、packages/policy/src/rules/index.ts（W1 已建立，末尾追加）、packages/daemon/src/modules.ts（W1 已建立，末尾追加）、apps/studio/src/features/index.ts（由你建立）。
 其余只读（core、sdk、policy/evidence/daemon 的公共接口、根配置、CI、docs、其他功能包）。
+已就绪的 W1 公共接口：@boundary-manager/policy（compilePolicy/signSnapshot/verifySnapshot/createPolicyEvaluator/evaluate/ruleModules 注册表）、@boundary-manager/evidence（buildEvidenceBundle/writeEvidenceBundle/verifyEvidenceBundle/verifyEvidenceBundles）、@boundary-manager/daemon（AuditStore/SnapshotService/startDaemon/DaemonModule）。
 目标：
 1) guard 规则模块：7 级 rwe、ExecAllowlist 登记制（DEC-6）、路径规范化（符号链接/../UNC/8.3/大小写）、最长前缀与例外、RuleModule 实现；
 2) Studio（Vite+React 本地网页）：应用壳、环境检测、功能开关、守卫目录树、生成页、产物页；建包时一次性声明对各功能包的依赖；
 3) adapter-dsh：工具语义映射（read/write/edit/delete/grep/glob/bash/pwsh/web/cua）、bundle 生成（templates/dsh-bundle、locale/icon/DETAIL、manifest sha256、幂等）、tools/pre-execute、ctx.tools.guard、fs/*-intent、cua/*、tools/post-execute、证据包导出入；
 4) 在真实 DSH 0.3.0-rc.1 上实测产物可安装、可生效。
+处理遗留：F-3（策略快照验签密钥如何下发到插件且不进入压缩包；见计划书 §9.1 与 §3.3，写清设计与实现）；F-2（证据导出的 sessionId 语义在 UI 写清）；F-1 不阻塞。
 出口：AC-G-1/2/4/6/7/8、AC-ST-1…4 全绿；AC-EV-1/4 与 W1 联调；不要实现 M3+ 功能。
-完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+完成标准：npm run verify 全绿；已 commit（建议 feat(m2): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
 ```
 
 ### W3
