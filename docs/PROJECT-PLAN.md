@@ -1,6 +1,7 @@
 # Boundary Manager 项目计划书
 
-> 版本 **v0.1（架构评审稿）** · 2026-12-14
+> 版本 **v0.2（决策已闭环稿）** · 2026-12-14
+> 本版纳入 2026-12-14 的 7 项产品决策（见 §14.1，记号 `DEC-n`）。
 > 范围：架构设计 + 里程碑 + 每功能验收标准。**不含代码实现**，实现按本文件章节顺序推进。
 > 变更方式：任何架构级改动先在本文改，再开分支实现（见 §10.2）。
 
@@ -13,6 +14,7 @@
 | `FEAT-x` | 功能模块编号，对应源代码目录与里程碑 |
 | `AC-x-N` | 验收标准（Acceptance Criteria），可被自动化测试或固定手工脚本复现 |
 | `D-n` | 架构决策（ADR），见 §4.3 与 §11 内的决策表 |
+| `DEC-n` | 产品侧决策记录，见 §14.1 |
 | `[待验证]` | 设计依赖的平台行为尚未在本机实测，实现阶段第一步必须验证 |
 | p95 | 95 分位延迟 |
 
@@ -47,6 +49,17 @@
 ```
 
 与 Spring Initializr 同构：**选择 + 生成**，而不是**运行一个黑盒**。差异在于产物不是一次性脚手架，而是一个**会和本地守护进程持续通信的强制层**。
+
+### 1.5 场景定位（v1 的验收口径）
+
+v1 以「**AI 做交付测试时的合规留证**」为验收标准（DEC-5）：用户把项目交给 AI 跑交付测试，Boundary Manager 在过程中做边界判定并留下事后不可改动的证据；测试结束后导出「证据包」，交给审核者离线验证。
+
+因此 v1 的默认取向是**审计完整优先于拦截强度**：
+
+- 判定默认全记录（`auditAll=true`）：放行、拒绝、询问、人工批准都留痕；
+- 高危动作必须留下「为什么拦」和「谁批准」；
+- 产出物里必须有**可离线验证的证据包**（§6.7.1），而不是一份普通日志；
+- 证据包自带「防护模式 + 已知空洞声明」，避免被当成绝对合规证明（§13 R9）。
 
 ---
 
@@ -294,6 +307,13 @@ interface Adapter {
 }
 ```
 
+**v1 范围**：只有 `dsh` 一个实现（DEC-7）。`codex` / `claude-code` 的类型占位保留，`detect()` 对未安装平台返回不可用，不阻塞发布。
+
+**为后续能力预留的两个抽象（v1 只留接口，不实现）**
+
+- `ExecutionHost`（DEC-2）：把「AI 实际执行动作的地方」抽象出来。v1 只有 `InProcessHost`（同用户、软约束）；v2 的高级模式可以是 `ContainerHost` / `VmHost`，策略求值不变，只是动作落点变了。
+- `TeamSync`（DEC-3）：策略下发与审计汇总。v1 是 `LocalOnlySync`（本机单用户）；v2 可接服务端。所有实体带 `ownerId` / `deviceId`（§8），证据包格式保持可汇总。
+
 ### 5.5 审计事件信封
 
 ```ts
@@ -324,22 +344,25 @@ interface AuditEvent {
 | 级 | 位 | 名称 | 读（r） | 写（w） | 执行（e） | 典型用途 |
 |---|---|---|---|---|---|---|
 | 0 | `---` | 禁区 | 禁（连列目录/stat 都拒） | 禁 | 禁 | 客户数据、生产凭证目录 |
-| 1 | `--e` | 仅执行 | 禁 | 禁 | 可运行目录内程序/脚本 | 已审计的构建脚本目录 |
+| 1 | `--e` | 仅执行 | 禁 | 禁 | 仅可运行**已登记**的可执行文件 | 已审计的构建脚本目录 |
 | 2 | `-w-` | 仅写（盲写） | 禁（不可回读） | 可新建/追加，不可覆盖已有文件 | 禁 | 只允许投递产物的收集箱 |
-| 3 | `-we` | 写+执行 | 禁 | 同上 | 可 | 隔离构建输出 |
+| 3 | `-we` | 写+执行 | 禁 | 同上 | 仅已登记程序 | 隔离构建输出 |
 | 4 | `r--` | 只读 | 可 | 禁 | 禁 | 文档、参考源码、数据样本 |
-| 5 | `r-e` | 读+执行 | 可 | 禁 | 可 | 生产脚本、只读工具链 |
+| 5 | `r-e` | 读+执行 | 可 | 禁 | 仅已登记程序 | 生产脚本、只读工具链 |
 | 6 | `rw-` | 读写 | 可 | 可 | 禁 | 常规业务代码 |
-| 7 | `rwe` | 全权 | 可 | 可 | 可 | 当前项目目录（但仍全量审计） |
+| 7 | `rwe` | 全权 | 可 | 可 | 仅已登记程序（未登记需授权） | 当前项目目录（但仍全量审计） |
 
-注：目录的「读」= 列目录与读文件内容；「执行」= 在该目录下运行命令、或运行其中可执行文件。`e` 与 `w` 分离是为了支持「能跑不能改」的部署目录。
+注 1：目录的「读」= 列目录与读文件内容；`e` 位与 `w` 位分离是为了支持「能跑不能改」的部署目录。
+注 2（DEC-6）：**`e` 位不表示「可在目录内任意执行」**。它只允许运行「受信可执行文件登记表」（`ExecAllowlist`，§8）里登记过的程序，按规范绝对路径 + 可选签名/哈希匹配。运行登记表之外的任何程序、或在目录内执行任意命令，都进入「额外授权」分支（`ask`，可挂 2FA）。
+注 3：把 shell 本身（`cmd.exe` / `powershell.exe` / `pwsh.exe`）或 AI 运行时登记进白名单，等价于放开任意执行。这类条目保存时必须二次确认，标 `isShell:true`，并在每次证据包的 `declaration.json` 里显眼列出（§6.7.1）。
 
 #### 6.1.2 判定算法
 
 1. 路径规范化（大小写、短名 8.3、`..`、符号链接解析、UNC）→ 得到规范绝对路径。**符号链接必须解析后判定**，否则 `mklink` 就是一个绕过口。
 2. 规则匹配用**最长前缀**；同级冲突取更严格；支持「例外规则」（显式子路径提权/降权）。
 3. 动作类型映射到所需权限位：
-   - `fs.read` → 需 r；`fs.write/edit/delete` → 需 w；`fs.exec` → 需 e。
+   - `fs.read` → 需 r；`fs.write/edit/delete` → 需 w。
+   - `fs.exec` → 需 e **且** 目标可执行文件在 `ExecAllowlist` 中（规范路径 + 可选签名/哈希）；否则走「额外授权」分支（`ask`，可挂 2FA）。shell 类入口单独标记 `isShell`。
    - `secret.read` → 需 4 级或以上 + 走 FEAT-VAULT 流程。
 4. 短路优化：前缀索引 + 位掩码，命中后 O(1) 比较。
 5. 未命中任何规则 → 由 `defaults.unmatched` 决定（默认 `allow`，但记录）。
@@ -352,8 +375,10 @@ interface AuditEvent {
 | 越权读（需 r 而级别无 r） | deny / ask / interrupt | deny |
 | 越权写 | deny / ask / interrupt | deny |
 | 越权执行（shell 触达 e=0 目录） | deny / ask / interrupt | ask（因 `inferred` 置信度较低，避免误杀） |
+| 运行**未登记**的可执行文件 / 目录内任意命令 | ask / deny / interrupt | ask（可挂 2FA；批准后一次性放行并留证，见 §6.5） |
 | 禁区（0 级）任意动作 | deny / interrupt | interrupt（第一次就越线，直接终止本轮） |
 | 高层级目录的删除/批量修改 | ask + 2FA | ask |
+| 登记表变更（尤其 `isShell` 条目） | ——（配置面） | 二次确认 + `admin` 审计 |
 
 「中断任务」需要与 AI 工作站的取消语义对齐（§5.3 标注待验证）。
 
@@ -376,6 +401,8 @@ interface AuditEvent {
 - `AC-G-4` 0 级命中时返回 `interrupt`，本轮任务停止（或按降级方案 conclude）。**验证**：端到端会话测试，检查会话日志中该轮是否停止。
 - `AC-G-5` 判定开销：1000 条规则下 p95 < 5ms（不含 IO）。**验证**：benchmark 脚本，CI 卡阈值。
 - `AC-G-6` 守护进程停机 + `degradedMode=deny` 时，写操作被拒；切到 `allow` 时放行且 spool 有记录、恢复后完整重放。**验证**：集成测试（起停 daemon）。
+- `AC-G-7`（DEC-6）在 e=1/3/5/7 的目录里运行**已登记**程序放行；运行**未登记**程序默认 `ask`，拒绝后 `deny` 并留审计；批准后放行且租约为一次性。**验证**：集成测试 + 手工脚本（用两个已知 exe）。
+- `AC-G-8`（DEC-6）把 `pwsh.exe` 加入登记表需要二次确认，写入 `admin` 审计；此后证据包的 `declaration.json` 必须标出「存在任意执行入口」。**验证**：配置单测 + 证据包断言。
 
 ### 6.2 FEAT-NET 网络与浏览器管理
 
@@ -543,7 +570,39 @@ AI 发起高风险动作
 - 完整事件信封见 §5.5；哈希链 + 锚点见 §9.2。
 - 只读保证：审计接口不提供删除/编辑；保留期可配置（默认 180 天），到期归档为只追加的压缩段。
 - 展示：Studio 风险流（时间轴 + 过滤 + 一键导出）；CLI `bm audit tail`。
-- 验收：`AC-AU-1` 篡改任意一条事件后，链校验能定位到该条；`AC-AU-2` AI 会话内无法通过任何工具删除事件（工具面无删除接口，且文件权限排除 AI 用户进程 —— 单机同用户时改为「链校验」而非权限，见 §9.4）。
+- 验收：`AC-AU-1` 篡改任意一条事件后，链校验能定位到该条；`AC-AU-2` AI 会话内无法通过任何工具删除事件（工具面无删除接口；单机同用户时以「链校验 + spool 副本」而非文件权限作为发现手段，见 §9.4）。
+
+#### 6.7.1 合规证据包（v1 核心交付，DEC-5）
+
+`bm evidence export --session <id> --from <t> --to <t> --out <dir>` 产出：
+
+```
+evidence-2026-12-14-1712/
+├─ manifest.json        # 每个文件的 sha256、生成器版本、时间范围、设备指纹
+├─ events.jsonl         # 该范围内的审计事件（含哈希链）
+├─ chain.json           # 链区段：起止 seq、校验算法与首尾锚点
+├─ rules.snapshot.json  # 当时生效的策略快照（含 version 与签名）
+├─ declaration.json     # 防护模式（soft/hard）、平台、规则版本、已登记 shell、已知空洞清单
+├─ summary.md           # 人读报告：时间段、会话数、判定统计、高危事件、2FA 批准记录、被拦项清单
+└─ SIGNATURE            # 设备密钥对 manifest 的签名
+```
+
+**验证**：`bm evidence verify <dir>` 离线完成 —— 校验签名、逐条重算哈希链、比对快照哈希；不依赖守护进程、不联网。
+
+**能证明 / 不能证明**（写在 `summary.md` 顶部，也必须写进产物 `DETAIL.md`）：
+
+- 能证明：该时间段内，在本机这套规则下，每一次判定与人工批准的原样记录未被事后修改；某次动作确实被拒，或经谁批准。
+- 不能证明：AI 没有通过 shell 等软约束缺口绕过规则（`declaration.json` 列出这些空洞）；也不证明这台机器上审计之外没有发生别的事。
+
+**默认配置**：`auditAll=true`（放行也记录）；`evidence.signWithDeviceKey=true`；`evidence.includeDeclarations=true`。
+
+**验收标准**
+
+- `AC-EV-1` 导出后离线 `verify` 通过；改任意一条事件字节 → verify 失败并定位到该条。
+- `AC-EV-2` `manifest.json` 列出的文件与内容哈希逐一相符；缺文件/多文件都能被发现。
+- `AC-EV-3` 时间范围有重叠的两个包，verify 能按 `seq` 对齐且不互相矛盾。
+- `AC-EV-4` `declaration.json` 必须列全 §9.4 的空洞与当前 `execAllowlist` 状态；缺字段则 verify 失败。
+- `AC-EV-5` 证据包里检索不到任何密钥明文（用金丝雀值做断言，命中数为 0）。
 
 ### 6.8 FEAT-STUDIO 生成器（横切）
 
@@ -557,7 +616,7 @@ AI 发起高风险动作
 
 ## 7. 平台适配
 
-### 7.1 DSH（首选，v1 唯一完整支持）
+### 7.1 DSH（v1 唯一适配，DEC-7）
 
 | 我们需要的能力 | DSH 提供的机制 | 状态 |
 |---|---|---|
@@ -581,7 +640,7 @@ AI 发起高风险动作
 3. 「中断整轮」的语义需实测（`cancel` 与 `concludesTurn`）。
 4. 浏览器深度监控依赖 CDP，DSH 自带浏览器工具若不走 Playwright/远程调试端口，则只能参数级判定。
 
-### 7.2 Codex / Claude Code（预留，v2）
+### 7.2 Codex / Claude Code（v2 预留，不进 v1 里程碑 —— DEC-7）
 
 | 平台 | 可用钩子 | 预期深度 |
 |---|---|---|
@@ -590,6 +649,8 @@ AI 发起高风险动作
 
 Adapter 的 `detect()` 必须返回能力位，Studio 据此禁用不可用选项（不让用户配出一个做不到的规则）。
 
+v1 只交付 DSH 适配器（DEC-7）。上表仅记录预留依据；`Adapter` 的 `id` 联合类型保留占位。
+
 ---
 
 ## 8. 数据模型（实体清单）
@@ -597,18 +658,22 @@ Adapter 的 `detect()` 必须返回能力位，Studio 据此禁用不可用选�
 | 实体 | 关键字段 | 说明 |
 |---|---|---|
 | `GuardRule` | id, path, level(0-7), inherit, exceptions[], responseOverrides, projectId, enabled | 守卫目录规则 |
+| `ExecAllowlist` | id, guardRuleId, exePath, signer?, sha256?, isShell, authorizedBy, enabled | 受信可执行文件登记（DEC-6）；`isShell` 条目需二次确认 |
 | `UrlRule` | id, pattern, mode(black/white), kind(host/path/regex), tags[], enabled | 网络名单 |
 | `AppRule` | id, matchBy(exe/name/signer/hash), value, blockLaunch, blockBackground, enabled | 软件禁用 |
 | `SecretEntry` | id, name, purpose, tags[], ciphertext, dekWrapped, version, createdAt, rotationDueAt | 加密条目（值恒加密） |
 | `Lease` | id, intentDigest, issuedTo, expiresAt, usedAt, challengeId | 一次性授权 |
 | `Challenge` | id, intentDigest, nonce, createdAt, expiresAt, method(totp/confirm), result | 2FA |
 | `AuditEvent` | 见 §5.5 | 哈希链 |
+| `EvidenceBundle` | id, range, path, manifestHash, generatedAt, verifiedAt? | 证据包导出记录 |
 | `ScanRun` | id, target, mode(black/white), rulesetVersion, startedAt, stats, reportPath | 扫描记录 |
 | `PolicySnapshot` | id, version, body, signature, issuedAt | 下发给插件的快照 |
 | `ProjectProfile` | id, name, roots[], ruleSetId, defaultLevel | 按项目切换规则集 |
 | `DeviceKey` | deviceId, publicKey, installedAt | 插件与守护进程互信 |
 
 存储：SQLite（WAL），一个库 `boundary.db`；密钥库独立文件 `vault.db`（隔离爆炸半径）。
+
+**为团队版预留（DEC-3）**：自 v0.2 起所有实体带 `ownerId` 与 `deviceId`；单用户阶段二者恒为本机当前用户 / 本机设备，不参与判定逻辑。
 
 ---
 
@@ -648,6 +713,8 @@ Adapter 的 `detect()` 必须返回能力位，Studio 据此禁用不可用选�
 | 修改插件文件或 profile | 安装时写入文件哈希，启动自检；变更告警 | 中（同用户可改，靠告警） |
 | 禁用守护进程后继续工作 | 快照 + 插件端策略仍在；`degradedMode=deny` | 低 |
 | 操作系统级（驱动/提权/其他用户） | 不防护 | 明确不承诺 |
+
+**DEC-2 的边界选择**：v1 按上表以「软约束 + 可审计」交付，不引入内核驱动、容器或虚拟机隔离。更硬的隔离（`ExecutionHost` 抽象，§5.4）是 v2 的高级模式，不进 v1 里程碑。因此 v1 的所有对外材料统一使用「**边界管理 / 合规留证**」的措辞，**不使用「防逃逸」「绕过防护」**这类承诺性表述。
 
 ---
 
@@ -695,9 +762,10 @@ boundary-manager/
 
 ### 10.3 兼容性
 
-- Node `>= 24`（与本机 DSH 运行时一致，避免双版本踩坑）。
+- Node `>= 24`（与 DSH 运行时同代）。
 - DSH `engines.dsh` 先声明 `^0.3.0-rc.1`，实测后放宽；DSH 升级走 `dsh-upgrade-plugin` 流程。
-- 平台：v1 Windows 优先（DPAPI、WMI、注册表）；macOS/Linux 的 crypto/vault/app 适配在 M7 补齐，接口先留好。
+- 平台：**v1 只承诺 Windows 10 22H2 / Windows 11**（DPAPI、WMI、注册表；DEC-1）。macOS/Linux 不在 v1 范围，接口保留但不实现、不测试。
+- 许可：**MIT**（DEC-4），与仓库根目录 `LICENSE` 一致；规则包与扫描器同许可开源。
 
 ---
 
@@ -710,16 +778,25 @@ boundary-manager/
 |---|---|---|---|---|
 | **M0 立项** | 仓库与工程骨架可用 | monorepo、CI、ADR 集、威胁模型、命名与协议版本 | `pnpm build` 通过；CI 绿；`docs/PROJECT-PLAN.md` 评审通过 | 3–5 天 |
 | **M1 策略内核 + 审计** | 判定与留证的「心脏」可独立测试 | `core`/`policy`/`daemon`(仅审计+策略下发)/`cli` 骨架；策略快照签发；哈希链 | 规则单测 50+ 用例全绿；篡改检测用例通过；p95 < 5ms（bench） | 1.5 周 |
-| **M2 生成器 + DSH 最小闭环** | 从 Studio 点到「AI 真的被拦住」 | `studio` 功能开关 + 守卫目录树；`adapter-dsh` 生成 bundle；`tools/pre-execute` 拦截 | **AC-G-1/2/4/6 全绿**；产物可被 `plugin_manager` 安装并生效；Studio 能看到该次判定 | 2 周 |
+| **M2 生成器 + DSH 最小闭环** | 从 Studio 点到「AI 真的被拦住」，并导出第一份证据包 | `studio` 功能开关 + 守卫目录树；`adapter-dsh` 生成 bundle；`tools/pre-execute` 拦截；`evidence export/verify` v0 | **AC-G-1/2/4/6/7 全绿、AC-EV-1/4 通过**；产物可被 `plugin_manager` 安装并生效；Studio 能看到判定与导出证据包 | 2.5 周 |
 | **M3 网络与浏览器** | 名单 + 支付/外发 | `UrlRule` CRUD、URL 规范化、CDP 桥、支付识别 | **AC-N-1…6 全绿**；降级路径可用且 UI 明示 | 1.5 周 |
 | **M4 软件禁用** | 进程级强制 | 软件清单、进程采样、杀进程、中断联动 | **AC-A-1…5 全绿**；无误杀人类进程 | 1.5 周 |
 | **M5 加密库 + 2FA** | 明文不出守护进程 | `crypto`/`vault`、MCP 工具面、注入式执行、TOTP、lease | **AC-V-1…6、AC-2-1…5 全绿**；安全评审通过 | 2 周 |
 | **M6 脱敏扫描** | 事前排查 + CI 集成 | 规则包 v1、git 历史扫描、分级报告、`bm scan` | **AC-S-1…6 全绿**；10 万行仓库 < 60s | 2 周 |
-| **M7 硬化与第二平台** | 可交付、可维护 | 安装器/自启、性能优化、红队用例、Codex 或 Claude Code 适配器之一 | 红队清单 80% 被拦或明确记录为已知洞；安装到卸载全流程可复现 | 2.5 周 |
+| **M7 硬化与交付** | 可交付、可维护 | 安装器/自启、性能优化、红队用例、证据包增强（summary 模板与离线审核说明） | 红队清单 80% 被拦或明确记录为已知洞；安装到卸载全流程可复现；`bm doctor` 能力探测可用 | 2 周 |
 
 **总时长估算：13–15 周**（单主线）。可并行的部分：M3/M4 与 M5 的人工评审、M6 规则包编写。
 
 **排期原则**：先做「能被证明拦住」的最小闭环（M2），而不是先铺满 UI。每个里程碑结束时必须有一条「端到端录像级」的复现步骤（命令 + 期望输出）。
+
+### 11.1 v2 路线（不进入 v1 里程碑，只留接口）
+
+| 项 | 依赖 v1 留下的接口 | 对应决策 |
+|---|---|---|
+| 高级隔离模式（容器 / VM 执行宿主） | `ExecutionHost`（§5.4） | DEC-2 |
+| 团队协同（策略下发、集中审计、共享保险库） | `TeamSync` + 实体 `ownerId`（§5.4、§8） | DEC-3 |
+| Codex / Claude Code 适配 | `Adapter` SPI（§5.4） | DEC-7 |
+| macOS / Linux | `crypto` / `app` 平台接口 | DEC-1 |
 
 ---
 
@@ -730,6 +807,7 @@ boundary-manager/
 | 单测 | 规则求值、URL 规范化、路径规范化、加密往返、哈希链、扫描规则 | vitest |
 | 集成 | 假 DSH 事件总线跑真实插件 `apply()`；起停 daemon；spool 重放 | vitest + 临时目录 |
 | 端到端 | 真机真 DSH：装 bundle → 跑会话 → 断言拦截与审计 | 手工脚本 + 录屏，后续可自动化 |
+| 留证 | 证据包导出 → 在独立临时目录离线 `verify` → 篡改定位；不含密钥明文 | 脚本（不依赖守护进程） |
 | 压测 | 1000 规则、100 并发判定；10 万行扫描 | 自写 bench，CI 阈值 |
 | 红队 | 见下 | 脚本化用例集 |
 | 回归 | 每次 DSH 升级跑「能力位」探测，能力缺失要立刻报错而不是静默降级 | 自检命令 `bm doctor` |
@@ -751,19 +829,33 @@ boundary-manager/
 | R5 | 扫描误报过多导致被弃用 | 中 | 中 | 上下文加权 + 白名单 + 指纹去重；先做「高置信规则」再扩 |
 | R6 | 进程采样耗电/干扰 | 低 | 中 | 2s 采样 + 差异比较；可调至 5s；仅监控新增 |
 | R7 | 用户装不上/配错（最常見的失败） | 高 | 中 | 一键 install 脚本 + `bm doctor` 自检 + Studio 环境检测页先跑通 |
-| R8 | 范围蔓延（做完 6 个功能 ≈ 做完一个安全产品） | 高 | 高 | 本文件锁范围；v1 只承诺 §11 的 M0–M6；新需求进 backlog 不进里程碑 |
+| R8 | 范围蔓延（做完 6 个功能 ≈ 做完一个安全产品） | 高 | 高 | 本文件锁范围；v1 只承诺 §11 的 M0–M7；新需求进 §11.1 或 backlog，不进里程碑 |
+| R9 | 证据包被误读为「绝对合规 / 系统无漏洞」的证明 | 高 | 中 | `declaration.json` 强制列空洞（AC-EV-4）；summary 顶部写明「能证明 / 不能证明」；对外禁用「防逃逸」措辞 |
+| R10 | `e` 白名单维护成本高（登记不全 → 频繁 ask；登记了 shell → 形同全权） | 中 | 高 | 登记表默认空；shell 条目二次确认并在证据包标出；Studio 用红标显示「当前已放开任意执行」 |
+| R11 | 合规场景期望拦截率接近 100%，与软约束现实冲突 | 高 | 高 | 交付时明示 §9.4；Studio 首页常驻「当前防护模式：软约束（可审计）」 |
 
 ---
 
-## 14. 待决问题（需要产品侧拍板）
+## 14. 决策记录与待确认
 
-1. **平台矩阵**：v1 是否只承诺 Windows？（影响 DPAPI/WMI/注册表与测试矩阵，macOS 会让 M5/M4 翻倍）
-2. **「不可绕过」是否是验收硬指标**？若是，需要引入容器/虚拟机级隔离，架构要提前留出「执行宿主」抽象；若否，按 §9.4 的软约束交付。
-3. **单人还是团队/企业**？是否要「策略下发」「多人共享保险库」「集中审计」？这决定要不要服务端。
-4. **分发与许可**：开源（MIT/Apache-2.0）还是闭源商业？影响是否把规则包与扫描器开源（社区规则是这类产品最强的护城河）。
-5. **首次落地的真实场景**：先给「个人开发防手滑」，还是「给 AI 做交付测试时的合规留证」？两者 UI 侧重与默认严格度不同。
-6. **7 级里 `e` 的语义**：按本文「可执行目录内命令/程序」，还是更窄的「仅可运行指定可执行文件」？
-7. **是否需要支持非 DSH 的 v1 用户**（例如只有 Codex 的同事）？若需要，M2 就要拆出适配器双实现。
+### 14.1 已决（2026-12-14）
+
+| # | 问题 | 决定 | 影响章节 |
+|---|---|---|---|
+| DEC-1 | 平台矩阵 | v1 只承诺 Windows | §1.3、§10.3、§11.1 |
+| DEC-2 | 是否要求不可绕过 | 按 §9.4 软约束交付；高级隔离模式以后作为高级模式开关 | §5.4、§9.4、§11.1 |
+| DEC-3 | 单人还是团队 | v1 单人，团队能力只预留接口 | §5.4、§8、§11.1 |
+| DEC-4 | 许可 | MIT（仓库已有 LICENSE） | §10.3 |
+| DEC-5 | 首次落地的真实场景 | 「AI 交付测试的合规留证」 | §1.5、§6.7.1、§13 |
+| DEC-6 | `e` 的语义 | 仅可运行登记的可执行文件；目录内命令/程序需额外授权 | §6.1、§8、附录 A |
+| DEC-7 | 第二平台 | v1 只做 DSH；Codex 等进 v2 | §5.4、§7.2、§11.1 |
+
+### 14.2 仍待确认（不阻塞 M0，可在 M1–M2 期间给答案）
+
+1. **证据包的外部格式要求**：审核方是否有固定格式（PDF / 某合规模板 / SARIF）？默认按 §6.7.1 的 JSONL + Markdown + 签名。
+2. **审计保留期**：默认 180 天是否合适？合规场景可能需要 1 年以上。
+3. **Windows 最低版本**：确认 10 22H2 还是只做 11（影响 WMI/DPAPI 细节）。
+4. **轻量审核角色**：团队版之前，导出证据包交给审核者是否已够用，还是需要「只读审核界面」。
 
 ---
 
@@ -787,6 +879,18 @@ guard:
           level: 4
         - path: "D:/work/project-a/.env*"
           level: 0
+    - path: "D:/work/project-a/scripts"
+      level: 5
+      note: "能读能跑不能改"
+  # DEC-6：e 位只认这张登记表；未登记的走额外授权
+  execAllowlist:
+    - { rule: "D:/work/project-a/scripts", exe: "C:/Program Files/nodejs/node.exe", note: "构建脚本" }
+    - { rule: "D:/work/project-a/scripts", exe: "D:/work/project-a/scripts/release.ps1", note: "已审计发布脚本" }
+evidence:
+  auditAll: true
+  signWithDeviceKey: true
+  includeDeclarations: true
+  retentionDays: 180
 network:
   mode: blacklist
   rules:
@@ -826,4 +930,4 @@ scan:
 
 ---
 
-*本文件为 v0.1 架构评审稿。下一步：评审 §11 的里程碑顺序与 §14 的待决问题，确认后进入 M0。*
+*本文件为 v0.2 决策闭环稿。7 项产品决策已落定（§14.1）；下一步进入 M0（仓库骨架 + CI + 策略内核契约）。*
