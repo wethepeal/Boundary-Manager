@@ -147,7 +147,7 @@
 开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN.md 的 §6.2、§7.1、§11 M3。
 可写：packages/net/**、apps/studio/src/features/net/**、apps/cli/src/commands/net.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加：文件末尾追加 import + push/数组项）。
 其余只读。
-已就绪接口：@boundary-manager/policy（ruleModules 注册表、core 的 RuleModule）；@boundary-manager/daemon（DaemonModule + modules.ts、Router、AuditStore）；Studio（共享组件在 apps/studio/src/shared/** 只读，页面经 features/index.ts 追加；Studio 当前无鉴权是 W2 遗留 F-5，不属于你的范围）。
+已就绪接口：@boundary-manager/policy（ruleModules 注册表、core 的 RuleModule）；@boundary-manager/daemon（DaemonModule + modules.ts、Router、AuditStore）；Studio（共享组件在 apps/studio/src/shared/** 只读，页面经 features/index.ts 追加；Studio 已有一性 token 入口与 Host/Origin 校验，服务端鉴权文件不在你的可写范围）。
 目标：URL 规则模块（host/path/regex、黑/白名单、规范化：punycode/userinfo/端口/尾点/重定向链）；CDP 桥（可选增强，未启用时在 UI 明示降级）；支付弹窗与异常外发检测；守护进程模块；Studio 页；CLI 命令。
 出口：AC-N-1…6 全绿；降级路径可用且 UI 明示。
 不要做：不实现 W4/W5/W6 的功能；不改 Studio 共享组件与根配置。

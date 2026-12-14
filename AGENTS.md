@@ -26,7 +26,8 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 - M0 ✅：monorepo 骨架、core 契约、占位包、CLI 壳与命令注册表、CI。
 - M1 ✅（tag `m1`）：策略内核 + 审计链 + daemon 宿主 + 证据包；验收遗留见 `docs/PROGRESS.md` §3.1。
 - M2 ✅（tag `m2`）：生成器 + DSH 适配 + 守卫目录；遗留见 `docs/PROGRESS.md` §3.1（重点是 F-5 Studio 鉴权、F-7 真实 DSH 端到端未验证）。
-- M2.5 下一棒：W8（本地启动器与隔离开发环境；关闭 F-5/F-6，完成后再开 W3）。
+- M2.5 ✅（tag `m2.5`）：本地启动器与隔离开发环境（`npm run dev` / `start-bm.cmd` / `bm studio` + Studio token 鉴权）。
+- M3 下一棒：W3（网络与浏览器管理）。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 

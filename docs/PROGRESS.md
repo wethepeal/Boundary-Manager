@@ -14,8 +14,8 @@
 | M0 工程骨架 | W0 | ✅ 已验收 | 2026-12-14 | 通过 | commit `b59b922`；CI run #1 success；本地 `verify` 通过；tag `m0` |
 | M1 策略内核 + 审计链 + 证据包 | W1 | ✅ 已验收 | 2026-12-15 | 通过（4 项非阻塞遗留，见 §3.1） | commit `1251d2f`；188 tests / 9 files；bench p95=157µs；tag `m1` |
 | M2 生成器 + DSH 适配 + 守卫目录 | W2 | ✅ 已验收 | 2026-12-15 | 通过（遗留见 §3.1；含 1 项需补的 Studio 安全基线） | commit `26bd056`（W2）+ W0 集成提交；241 tests / 14 files；Studio typecheck + vite build；实测 `bm build` → 解压 → 加载 bundle → Studio 页面操作；tag `m2` |
-| M2.5 本地启动器与隔离开发环境 | W8 | ⬜ 未开始（下一棒） | — | — | 插队：先于 M3；启动卡见 `WORKSTREAMS.md` §6-W8；同时关闭 F-5、F-6 |
-| M3 网络与浏览器 | W3 | ⬜ 未开始（W8 之后） | — | — | 启动卡见 `WORKSTREAMS.md` §6-W3（先看 §3.1） |
+| M2.5 本地启动器与隔离开发环境 | W8 | ✅ 已验收 | 2026-12-15 | 通过（AC-L-1 冷启动安装路径未独立实测，见 §3.1） | commit `b236893`；244 tests；实测 `npm run dev`、`start-bm.cmd`、`--rebuild`、token/401/Host/Origin、退出回收；tag `m2.5` |
+| M3 网络与浏览器 | W3 | ⬜ 未开始（下一棒） | — | — | 启动卡见 `WORKSTREAMS.md` §6-W3（先看 §3.1） |
 | M4 软件禁用 | W4 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |
@@ -38,7 +38,7 @@
 | 审计 | AC-AU-1、AC-AU-2 | W1 | ✅ | AC-AU-1：`packages/daemon/test/audit-store.test.ts`（逐位篡改定位）；AC-AU-2：无删除/编辑 API + `host.test.ts` 路由面断言（插件工具面在 M2 继续保证） |
 | 证据包 | AC-EV-1…5 | W1 | ✅（含 M2 联调） | `packages/evidence/test/{bundle,overlap,chain}.test.ts`、`packages/daemon/test/export.test.ts`；`generator.test.ts` 的 AC-EV-1/4 联调；CLI `bm evidence export/verify` |
 | 生成器 | AC-ST-1…4 | W2 | ✅（口径注意 F-8） | `packages/adapters/dsh/test/{generator,adapter}.test.ts`；实测 `bm build` 产物 ZIP 可被标准解压、`bundle/index.js` 可被 Node 加载、产物无密钥明文 |
-| 启动器 | AC-L-1…6 | W8 | ⬜ | — |
+| 启动器 | AC-L-1…6 | W8 | ✅（AC-L-1 安装路径与 Ctrl+C 手工中断未独立实测） | `apps/studio/test/server-api.test.ts`（401/Host/Origin/token 换 cookie）；实测 `npm run dev -- --no-open`、`start-bm.cmd --no-open`、`node scripts/dev.mjs --rebuild`：独立数据目录 `.local/dev-data`、随机/固定端口、一次性 token → cookie、未认证 401、错误 Host 403、无 Origin 的 POST 403、子进程随启动器退出而回收 |
 
 ---
 
@@ -56,10 +56,11 @@
 | F-2 | `bm evidence export --session <id>` 的 sessionId 是标签；事件集是时间范围内的连续链段（可能包含其他会话事件），summary 写「目标会话」有误读风险 | 已在 Studio README、API 文案与页面写明（W2） | ✅ 已处理 |
 | F-3 | 策略快照 HMAC 验签密钥如何下发到插件且不进入压缩包 | 插件运行时从本机 daemon 数据目录读取 `device-key.json`，`install.ps1` 检查密钥存在，DETAIL 写明「密钥不随包下发」（W2） | ✅ 已处理（符合计划书 §9.1 信任模型） |
 | F-4 | W1 交回时未 commit/push、未附最终汇报 | 已写入 `WORKSTREAMS.md` §1 要求；W2 已按规定 commit | ✅ 已处理 |
-| F-5 | **Studio 缺一次性 token 入口与随机端口**（计划书 §3.1/§4.1 要求「默认随机端口，浏览器只接受带一次性 token 的入口」）。现状：固定端口 4820、无鉴权、无 Origin/Host 校验；仅绑 127.0.0.1 且写接口要求 `application/json`（可挡普通跨站表单提交），但同机进程与 DNS rebinding 仍有访问面 | **移交 W8（M2.5，AC-L-4）**：一次性 token 入口 + 随机端口 + Host/Origin 校验 | **开放 → W8** |
-| F-6 | Studio 缺 `bm studio` 命令；`apps/studio/README.md` 中的 `pnpm --dir apps/studio run dev -- --port 4820` 实测会把 `--` 原样传给 `server.mjs` 而报错 | **移交 W8（M2.5）**：新增 `bm studio`，修 README 启动命令 | **开放 → W8** |
+| F-5 | Studio 缺一次性 token 入口与随机端口 | W8 已完成：随机端口、`/?token=` 换 HttpOnly + SameSite=Strict 签名 cookie、Host/Origin 校验、未认证 `/api/*` 401（AC-L-4） | ✅ 已处理 |
+| F-6 | Studio 缺 `bm studio` 命令与 README 启动命令错误 | W8 已完成：`bm studio` 命令、README 修正为 `npm run dev` / `start-bm.cmd` | ✅ 已处理 |
 | F-7 | 真实 DSH 0.3.0-rc.1 的安装 / 拦截生效 / 会话中断端到端没有留下仓库证据：现有验证是结构校验 + 假 ctx 单测；AC-G-4 的「真实会话中终止本轮」未验证（`cua/operation-prepare` 拒绝不阻止操作这一 DSH 行为已在 DETAIL 写明） | 做一次真实安装实测（用户手动或 W2 补）；注意安装会改动当前 DSH profile，需先确认回滚命令 | **开放（未验证）** |
 | F-8 | 产物中的守卫规则路径以 `pathParts` 分段存储：不出现完整绝对路径字符串（满足 AC-ST-4 字面口径），但分段仍包含本机目录名 | 对外口径只说「不含密钥素材与未分段的本机绝对路径」，不要称「不含任何本机路径信息」 | 低（方向已记） |
+| F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | 后续加入 favicon 或在 dev 模式忽略 | 低 |
 
 ---
 
@@ -117,4 +118,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**W8（M2.5）**：启动卡见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md) §6-W8（先看本文件 §3.1；完成后下一棒是 W3）。
+**W3（M3）**：启动卡见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md) §6-W3（先看本文件 §3.1）。
