@@ -10,11 +10,13 @@
   },
   "scripts": {
     "build": "tsc -b",
+    "typecheck:studio": "tsc -p apps/studio/tsconfig.json --noEmit",
+    "build:studio": "vite build apps/studio",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "tsc -b && vitest run && prettier --check ."
+    "verify": "tsc -b && tsc -p apps/studio/tsconfig.json --noEmit && vite build apps/studio && vitest run && prettier --check ."
   },
   "devDependencies": {
     "@types/node": "24.19.5",
