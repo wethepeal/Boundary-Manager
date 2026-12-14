@@ -1,0 +1,28 @@
+{
+  "name": "@boundary-manager/shield-dsh",
+  "version": "__PACKAGE_VERSION__",
+  "private": true,
+  "description": "Boundary Manager guard shield for DeepSeek Harness",
+  "type": "module",
+  "engines": {
+    "dsh": "__DSH_RANGE__"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "policy.snapshot.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

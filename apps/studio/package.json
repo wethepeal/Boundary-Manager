@@ -1,0 +1,35 @@
+{
+  "name": "@boundary-manager/studio",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Boundary Manager 本地生成器网页",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs --dev",
+    "build": "vite build",
+    "preview": "node server.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*",
+    "@boundary-manager/policy": "workspace:*",
+    "@boundary-manager/evidence": "workspace:*",
+    "@boundary-manager/guard": "workspace:*",
+    "@boundary-manager/net": "workspace:*",
+    "@boundary-manager/app": "workspace:*",
+    "@boundary-manager/vault": "workspace:*",
+    "@boundary-manager/scan": "workspace:*",
+    "@boundary-manager/daemon": "workspace:*",
+    "@boundary-manager/adapter-dsh": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "5.9.3",
+    "vite": "^8.4.3"
+  }
+}

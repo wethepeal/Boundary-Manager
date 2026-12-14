@@ -1,6 +1,6 @@
 {
   "name": "@boundary-manager/adapter-dsh",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "DSH 适配器",
   "type": "module",
@@ -15,6 +15,12 @@
   "dependencies": {
     "@boundary-manager/core": "workspace:*",
     "@boundary-manager/adapter-sdk": "workspace:*",
-    "@boundary-manager/guard": "workspace:*"
+    "@boundary-manager/guard": "workspace:*",
+    "@boundary-manager/policy": "workspace:*",
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "@boundary-manager/daemon": "workspace:*",
+    "@boundary-manager/evidence": "workspace:*"
   }
 }

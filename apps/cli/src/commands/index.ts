@@ -16,3 +16,5 @@ export const commands: CliCommand[] = [];
 import { auditCommand } from './audit.js';
 import { evidenceCommand } from './evidence.js';
 commands.push(auditCommand, evidenceCommand);
+import { buildCommand } from './build.js';
+commands.push(buildCommand);

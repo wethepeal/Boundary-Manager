@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Boundary Shield",
+    "description": "Applies Boundary Manager guard rules to DSH tool calls, using a signed local policy snapshot. Denials name the rule id; protected level-0 paths can stop the turn. Path checks resolve symlinks, short names and Windows case. Shell commands are only text-inferred, so unregistered executables ask for approval and shell entries must be explicitly confirmed. Disable the plugin in Plugins to stop interception.",
+    "detail": "docs/DETAIL.md"
+  }
+}

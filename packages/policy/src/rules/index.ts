@@ -8,3 +8,6 @@ import type { PolicyRuleModule } from '../module.js';
  *   ruleModules.push(guardRuleModule);
  */
 export const ruleModules: PolicyRuleModule[] = [];
+
+import { guardRuleModule } from '@boundary-manager/guard';
+ruleModules.push(guardRuleModule);

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Boundary Shield",
+    "description": "按本机签名策略快照，对 DSH 工具调用执行 Boundary Manager 守卫规则。拒绝理由会带上规则 id；0 级禁区可终止当前轮。路径判定会解析符号链接、8.3 短名与 Windows 大小写。shell 命令只能文本推断，未登记程序会请求人工批准，登记 shell 类入口必须二次确认。在 Plugins 中停用本插件即可停止拦截。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
