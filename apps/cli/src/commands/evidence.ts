@@ -6,7 +6,7 @@ const USAGE = `用法: bm evidence <子命令> [选项]
 
 子命令:
   export  导出离线可验证的合规证据包
-  verify  离线校验证据包（签名、manifest、哈希链、声明必填字段；可一次校验多个包并按 seq 对齐）
+  verify  离线校验证据包（签名、manifest、哈希链、声明必填字段与空洞披露；可一次校验多个包并按 seq 对齐）
 
 export 选项:
   --session <id>          目标会话 id（必填）
@@ -22,6 +22,10 @@ export 选项:
 
 verify 选项:
   <dir>...                一个或多个证据包目录
+  --trusted-key <file>    可信设备公钥 PEM 文件（evidence 包现有 trustedPublicKeyPem 能力）；
+                          提供时要求包内 SIGNATURE 的签名公钥与该公钥一致，否则报
+                          SIGNATURE_TRUSTED_KEY_MISMATCH。用于证明证据包「由某台已知设备签发」，
+                          而不只是「包内自洽」。离线审核说明见 docs/OFFLINE-REVIEW.md
   --json                  输出 JSON
 
   --help                  显示此帮助`;
@@ -205,12 +209,12 @@ async function evidenceExport(argv: readonly string[]): Promise<number> {
 }
 
 function evidenceVerify(argv: readonly string[]): number {
-  const parsed = parseOptions(argv, []);
+  const parsed = parseOptions(argv, ['trusted-key']);
   if (!parsed.ok) {
     console.error(`bm evidence verify: ${parsed.message}`);
     return 1;
   }
-  const { flags, positionals } = parsed.options;
+  const { flags, positionals, values } = parsed.options;
   if (flags.has('help')) {
     console.log(USAGE);
     return 0;
@@ -219,16 +223,55 @@ function evidenceVerify(argv: readonly string[]): number {
     console.error('bm evidence verify: 至少需要一个证据包目录');
     return 1;
   }
+  let trustedPublicKeyPem: string | undefined;
+  const trustedKeyPath = values.get('trusted-key');
+  if (trustedKeyPath !== undefined) {
+    if (trustedKeyPath.trim() === '') {
+      console.error('bm evidence verify: --trusted-key 需要公钥 PEM 文件路径');
+      return 1;
+    }
+    try {
+      trustedPublicKeyPem = readFileSync(trustedKeyPath, 'utf8');
+    } catch (error) {
+      console.error(
+        `bm evidence verify: 无法读取 --trusted-key 文件 ${trustedKeyPath}：${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return 1;
+    }
+    if (trustedPublicKeyPem.trim() === '') {
+      console.error(`bm evidence verify: --trusted-key 文件为空：${trustedKeyPath}`);
+      return 1;
+    }
+  }
   try {
-    const result = verifyEvidenceBundles(positionals);
+    const result = verifyEvidenceBundles(
+      positionals,
+      trustedPublicKeyPem === undefined ? {} : { trustedPublicKeyPem },
+    );
     if (flags.has('json')) {
       console.log(JSON.stringify(result, null, 2));
     } else {
       for (const bundle of result.bundles) {
         if (bundle.result.ok) {
           console.log(
-            `✓ ${bundle.dir}：校验通过（事件 ${bundle.result.eventCount} 条，文件 ${bundle.result.checkedFiles} 个）`,
+            `✓ ${bundle.dir}：校验通过（事件 ${bundle.result.eventCount} 条，文件 ${bundle.result.checkedFiles} 个${
+              trustedPublicKeyPem === undefined ? '' : '，签名公钥与 --trusted-key 一致'
+            }）`,
           );
+          const declaration = bundle.result.declaration;
+          if (declaration !== undefined) {
+            console.log(
+              `  声明：protectionMode=${declaration.protectionMode ?? '?'} · platform=${
+                declaration.platform ?? '?'
+              } · rulesVersion=${declaration.rulesVersion ?? '?'} · knownGaps=${
+                declaration.knownGaps.length
+              } · execAllowlist=${declaration.execAllowlistCount}（isShell=${
+                declaration.shellAllowlistEntries
+              }）`,
+            );
+          }
           continue;
         }
         console.log(`✗ ${bundle.dir}：校验失败（${bundle.result.issues.length} 个问题）`);

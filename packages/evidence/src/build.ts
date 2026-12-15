@@ -151,6 +151,9 @@ function buildSummaryMarkdown(args: {
   lines.push(
     '> **不能证明**：AI 没有通过 shell 等软约束缺口绕过规则（`declaration.json` 的 `knownGaps` 列出这些空洞）；也不证明这台机器上审计之外没有发生别的事。',
   );
+  lines.push(
+    '> **软约束口径**：本产品按「边界管理 / 合规留证」交付，不是防逃逸或强隔离（计划书 §9.4）。本包证明的是本机这套规则、钩子与审批流程下发生的判定与留证；shell 命令文本推断、编码/混淆访问、第三方 CLI 外发等同用户软约束缺口不在证明范围内。',
+  );
   lines.push('');
   lines.push('## 范围');
   lines.push('');

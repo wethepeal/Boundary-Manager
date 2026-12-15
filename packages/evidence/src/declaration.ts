@@ -184,6 +184,14 @@ export function validateDeclaration(input: unknown): DeclarationIssue[] {
         });
         return;
       }
+      if (listed.has(gap)) {
+        issues.push({
+          code: 'DECLARATION_KNOWN_GAPS_DUPLICATE',
+          path: `declaration.knownGaps[${index}]`,
+          message: `knownGaps 存在重复空洞：${gap}`,
+        });
+        return;
+      }
       listed.add(gap);
     });
     for (const required of REQUIRED_KNOWN_GAP_IDS) {

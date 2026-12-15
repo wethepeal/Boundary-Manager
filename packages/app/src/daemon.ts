@@ -288,7 +288,9 @@ function parseRuleBody(body: Record<string, unknown>): AppRuleConfig {
 export function createAppDaemonModule(options: AppDaemonModuleOptions = {}): AppDaemonModuleLike {
   let context: AppDaemonContextLike | undefined;
   let configPath = '';
-  let policy: NormalizedAppPolicy = normalizeAppPolicy(undefined);
+  // F-10：全新数据目录（没有 app-policy.json）且功能未启用/未同步时，默认不后台采样。
+  // 显式启用由 Studio 保存（software app 段 monitor:true）或 PUT /v1/app/config 写入。
+  let policy: NormalizedAppPolicy = normalizeAppPolicy({ monitor: false });
   let sampler: ProcessSampler;
   let metadataProvider: AppMetadataProvider;
   let killer: ProcessKiller;
@@ -377,18 +379,18 @@ export function createAppDaemonModule(options: AppDaemonModuleOptions = {}): App
   };
 
   const loadConfig = (): NormalizedAppPolicy => {
-    if (configPath === '' || !existsSync(configPath)) return normalizeAppPolicy(undefined);
+    if (configPath === '' || !existsSync(configPath)) return normalizeAppPolicy({ monitor: false });
     try {
       const raw = JSON.parse(readFileSync(configPath, 'utf8')) as unknown;
       const issues = validateAppPolicy(raw);
       if (issues.length > 0) {
         log('warn', 'app 配置文件校验失败，使用默认配置', { issues: issues.length });
-        return normalizeAppPolicy(undefined);
+        return normalizeAppPolicy({ monitor: false });
       }
       return normalizeAppPolicy(raw as AppPolicyConfig);
     } catch (error) {
       log('warn', 'app 配置文件无法读取，使用默认配置', { error: errorMessage(error) });
-      return normalizeAppPolicy(undefined);
+      return normalizeAppPolicy({ monitor: false });
     }
   };
 

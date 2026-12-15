@@ -166,7 +166,9 @@ describe('app 守护进程模块：路由与配置', () => {
     const status = await call(handle, 'GET', '/v1/app/status');
     expect(status.status).toBe(200);
     expect(status.body.module).toBe('app');
-    expect(status.body.monitor.enabled).toBe(true);
+    // F-10：全新数据目录（无 app-policy.json）默认不后台采样。
+    expect(status.body.monitor.enabled).toBe(false);
+    expect(status.body.monitor.running).toBe(false);
     expect(status.body.monitor.sampler).toBe('injected');
     expect(status.body.rules.total).toBe(0);
     expect(status.body.interrupts.latestSeq).toBe(0);
@@ -229,6 +231,32 @@ describe('app 守护进程模块：路由与配置', () => {
     const response = await call(handle, 'GET', '/v1/app/inventory');
     expect(response.body.apps[0]?.name).toBe('记事本');
     expect(response.body.platform).toBe('win32');
+  });
+});
+
+describe('F-10：全新数据目录且未同步时 bmd 不默认后台采样', () => {
+  it('无 app-policy.json 时即使 autoMonitor 未关闭也不启动采样；显式 PUT 后恢复', async () => {
+    const started = await startAppDaemon({ autoMonitor: true });
+    const { handle, sampler } = started;
+
+    const status = await call(handle, 'GET', '/v1/app/status');
+    expect(status.body.monitor.enabled).toBe(false);
+    expect(status.body.monitor.running).toBe(false);
+
+    await delay(250);
+    expect(sampler.samples).toBe(0);
+
+    // 显式启用（等价于 Studio features.app=true 保存后同步 monitor:true）。
+    const updated = await call(handle, 'PUT', '/v1/app/config', {
+      config: { monitor: true, pollIntervalMs: 50, rules: [] },
+    });
+    expect(updated.status).toBe(200);
+    await waitFor(async () => {
+      const current = await call(handle, 'GET', '/v1/app/status');
+      return current.body.monitor.running === true ? true : undefined;
+    });
+    await waitFor(() => (sampler.samples > 0 ? true : undefined));
+    expect(sampler.samples).toBeGreaterThan(0);
   });
 });
 

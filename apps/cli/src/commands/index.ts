@@ -29,3 +29,5 @@ import { twofaCommand } from './twofa.js';
 commands.push(secretCommand, twofaCommand);
 import { scanCommand } from './scan.js';
 commands.push(scanCommand);
+import { doctorCommand } from './doctor.js';
+commands.push(doctorCommand);

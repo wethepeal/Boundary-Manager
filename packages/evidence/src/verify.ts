@@ -50,6 +50,18 @@ export interface EvidenceVerifyResult {
   readonly firstBadEvent?: EvidenceFirstBadEvent;
   readonly range?: { readonly from: string; readonly to: string };
   readonly manifestSha256?: string;
+  /** declaration.json 的空洞检查摘要（便于离线审核报告直接引用）。 */
+  readonly declaration?: EvidenceDeclarationSummary;
+}
+
+export interface EvidenceDeclarationSummary {
+  readonly protectionMode?: string;
+  readonly platform?: string;
+  readonly adapterVersion?: string;
+  readonly rulesVersion?: number;
+  readonly knownGaps: readonly string[];
+  readonly execAllowlistCount: number;
+  readonly shellAllowlistEntries: number;
 }
 
 export interface EvidenceVerifyOptions {
@@ -617,6 +629,64 @@ function inspectBundle(dir: string, options: EvidenceVerifyOptions): BundleInspe
         message: 'summary.md 顶部缺少「能证明 / 不能证明」声明',
       });
     }
+    if (!summaryText.includes('软约束口径')) {
+      issues.push({
+        code: 'SUMMARY_SOFT_CONSTRAINT_MISSING',
+        file: EVIDENCE_FILES.summary,
+        message: 'summary.md 缺少「软约束口径」声明（不得把证据包解读为防逃逸/强隔离证明）',
+      });
+    }
+  }
+  let declarationSummary: EvidenceDeclarationSummary | undefined;
+  if (declarationRecord !== undefined) {
+    const gaps = Array.isArray(declarationRecord.knownGaps)
+      ? declarationRecord.knownGaps.filter((gap): gap is string => typeof gap === 'string')
+      : [];
+    const allowlist = Array.isArray(declarationRecord.execAllowlist)
+      ? declarationRecord.execAllowlist
+      : [];
+    const shellAllowlistEntries = allowlist.filter(
+      (entry) => isRecord(entry) && entry.isShell === true,
+    ).length;
+    declarationSummary = {
+      ...(typeof declarationRecord.protectionMode === 'string'
+        ? { protectionMode: declarationRecord.protectionMode }
+        : {}),
+      ...(typeof declarationRecord.platform === 'string'
+        ? { platform: declarationRecord.platform }
+        : {}),
+      ...(typeof declarationRecord.adapterVersion === 'string'
+        ? { adapterVersion: declarationRecord.adapterVersion }
+        : {}),
+      ...(typeof declarationRecord.rulesVersion === 'number'
+        ? { rulesVersion: declarationRecord.rulesVersion }
+        : {}),
+      knownGaps: gaps,
+      execAllowlistCount: allowlist.length,
+      shellAllowlistEntries,
+    };
+    if (summaryText !== undefined) {
+      for (const gap of gaps) {
+        if (!summaryText.includes(gap)) {
+          issues.push({
+            code: 'SUMMARY_GAP_UNDISCLOSED',
+            file: EVIDENCE_FILES.summary,
+            message: `summary.md 未披露 declaration.json 中的空洞：${gap}`,
+          });
+        }
+      }
+      if (
+        shellAllowlistEntries > 0 &&
+        (!summaryText.includes('isShell') || !summaryText.includes('任意执行'))
+      ) {
+        issues.push({
+          code: 'DECLARATION_SHELL_ALLOWLIST_UNDISCLOSED',
+          file: EVIDENCE_FILES.summary,
+          message:
+            'execAllowlist 含 isShell=True 登记项，但 summary.md 未显著披露「等价于放开任意执行」',
+        });
+      }
+    }
   }
 
   // ---- events.jsonl ----
@@ -790,6 +860,7 @@ function inspectBundle(dir: string, options: EvidenceVerifyOptions): BundleInspe
     ...(firstBadEvent === undefined ? {} : { firstBadEvent }),
     ...(manifestRange === undefined ? {} : { range: manifestRange }),
     ...(manifestSha256 === undefined ? {} : { manifestSha256 }),
+    ...(declarationSummary === undefined ? {} : { declaration: declarationSummary }),
   };
   return {
     result,

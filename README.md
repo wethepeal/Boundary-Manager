@@ -43,6 +43,12 @@
 | [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点、W0–W7 启动卡 |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | 进度与验收台账：里程碑看板、AC 证据、冻结层回归检查 |
 | [`AGENTS.md`](AGENTS.md) | 仓库会话须知（每个新会话开工前必读） |
+| [`docs/INSTALL.md`](docs/INSTALL.md) | 安装/卸载/回滚/Windows 自启（`scripts/install.mjs`、`scripts/uninstall.mjs`） |
+| [`docs/OFFLINE-REVIEW.md`](docs/OFFLINE-REVIEW.md) | 证据包离线审核（`--trusted-key`、summary 口径、declaration 空洞检查） |
+| [`docs/E2E-DSH.md`](docs/E2E-DSH.md) | 真实 DSH 0.3.0-rc.1 端到端实测记录（F-7/F-11：拦截、会话中断、MCP+2FA） |
+| [`docs/REDTEAM.md`](docs/REDTEAM.md) | 红队清单 14 项实测结果与已知洞 |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | §12 性能口径实测（策略/端到端/daemon 内存/启动） |
+| [`docs/M7-DELIVERY.md`](docs/M7-DELIVERY.md) | M7 交付摘要、F-1/F-7/F-10/F-11 收口结论与遗留风险 |
 
 ## 仓库结构
 
@@ -92,3 +98,51 @@ npm run dev
 - `bm studio`（编译后 `node apps\cli\dist\index.js studio --port 4820`）等价于直接启动 Studio，参数原样转发；只跑 Studio、固定端口、Vite dev middleware 模式等命令见 [`apps/studio/README.md`](apps/studio/README.md)。
 
 Node `>= 24`，pnpm workspace（hoisted 布局），Conventional Commits。环境注意（镜像源、vitest 线程池、代理）见 [`AGENTS.md`](AGENTS.md)。
+
+## 安装、卸载与自启（Windows）
+
+```powershell
+# 前置：已 npm run build；bmd 至少启动过一次（生成 device-key.json）；已生成 DSH 产物
+node apps\cli\dist\index.js build --target dsh --config boundary.config.yaml --out dist
+
+# 安装到真实 DSH profile，并写入当前用户登录启动项（bmd 自启）
+node scripts\install.mjs --profile web --bundle dist\boundary-manager-dsh-0.1.0
+
+# 卸载；加 --restore-config 连 profile 配置一起回滚到安装前
+node scripts\uninstall.mjs --profile web --restore-config
+```
+
+- 安装前自动备份 profile 配置到 `<data-dir>\install-backups\`；同产物重复安装幂等；损坏产物/损坏 profile 在改动前报错；DSH 拒绝 patch 时自动回滚。
+- 自启为 v1 Windows 实现：`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\BoundaryManager-bmd.cmd`（当前用户，无需管理员；`--no-autostart` 跳过）。
+- 详细参数、预期输出、回滚与故障排查见 [`docs/INSTALL.md`](docs/INSTALL.md)。
+
+## 能力自检：`bm doctor`
+
+```powershell
+node apps\cli\dist\index.js doctor                       # 中文人读输出
+node apps\cli\dist\index.js doctor --json                # 脚本/CI
+node apps\cli\dist\index.js doctor --data-dir <dir> --config <boundary.config.yaml>
+```
+
+探测 Node/.NET/PowerShell、DPAPI（真实 Protect/Unprotect 往返）、bmd 运行状态与端口、DSH 版本
+（`0.3.0-rc.1`，`engines.dsh` 范围）与能力位（tools/pre-execute、tools.guard、fs.intent、
+cua.prepare、审批、tools/post-execute、MCP 客户端、会话中断）、配置/策略快照、审计链哈希、
+vault KEK（Windows DPAPI）/2FA、`/mcp` 工具面、scan 与 git。**能力缺失会以 FAIL 明确报出并返回
+非零退出码**，不会静默降级；退出码 0 = 无 FAIL（允许 WARN/SKIP）。
+
+## 证据包离线审核
+
+```powershell
+node apps\cli\dist\index.js evidence export --session <id> --from <时间> --to <时间> --out <dir>
+node apps\cli\dist\index.js evidence verify <dir> --trusted-key device-public.pem
+node apps\cli\dist\index.js evidence verify <dir> --json
+```
+
+- 不带 `--trusted-key` 只证明「包内自洽」；带 `--trusted-key <公钥 PEM 文件>` 才把签名绑定到已知设备，公钥不一致报 `SIGNATURE_TRUSTED_KEY_MISMATCH`。
+- `summary.md` 顶部固定写「能证明 / 不能证明 / 软约束口径」；`declaration.json` 必须列全 §9.4 `knownGaps`，`verify` 还检查空洞在 summary 的披露、空字段、重复条目与 `isShell` 登记项的显著提示。
+- 审核步骤、问题码与局限见 [`docs/OFFLINE-REVIEW.md`](docs/OFFLINE-REVIEW.md)。
+
+## 红队与性能（M7 实测）
+
+- 红队清单 14 项逐项实测：8 项拦住、1 项仅审计（扫描器检测 `git commit` 中的密钥）、5 项明确记为已知洞（shell 读变体、base64/编码读取、环境变量外带、`.env` 改名、编码支付表单）；详见 [`docs/REDTEAM.md`](docs/REDTEAM.md)。真实 DSH 内拦截记录见 [`docs/E2E-DSH.md`](docs/E2E-DSH.md)。
+- 性能：`node scripts\bench.mjs`（计划书 §12 四项口径）实测结果与局限见 [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md)。
