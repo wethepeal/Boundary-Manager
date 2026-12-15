@@ -16,7 +16,7 @@
 | M2 生成器 + DSH 适配 + 守卫目录 | W2 | ✅ 已验收 | 2026-12-15 | 通过（遗留见 §3.1；含 1 项需补的 Studio 安全基线） | commit `26bd056`（W2）+ W0 集成提交；241 tests / 14 files；Studio typecheck + vite build；实测 `bm build` → 解压 → 加载 bundle → Studio 页面操作；tag `m2` |
 | M2.5 本地启动器与隔离开发环境 | W8 | ✅ 已验收 | 2026-12-15 | 通过（AC-L-1 冷启动已补测；Ctrl+C 手工中断未独立实测） | commit `b236893`；244 tests；实测 `npm run dev`、`start-bm.cmd`、`--rebuild`、token/401/Host/Origin、退出回收、无 `node_modules` 冷启动自动安装；tag `m2.5` |
 | M2.6 前端界面打磨 | W9 | ⬜ 未开始（按需/横向） | — | — | 可多轮；启动卡见 `WORKSTREAMS.md` §6-W9；只改 Studio 表现层，不改功能 |
-| M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；tag `m3` |
+| M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885` + 依赖声明修复 `dc8b158`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；CI success（`dc8b158`）；tag `m3` |
 | M4 软件禁用 | W4 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |

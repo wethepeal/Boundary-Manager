@@ -80,7 +80,7 @@
    policy、evidence、功能包 ← daemon / cli     （反向禁止）
    ```
 
-3. **依赖已在 M0 预声明**：`policy` 依赖 guard/net/app、`daemon` 依赖全部功能包、`cli` 依赖全部包与 daemon/dsh。因此功能流**不需要**改别人的 `package.json` 就能被集成；如需新依赖，只加在自己的包内并在汇报里列出。
+3. **依赖已在 M0 预声明**：`policy` 依赖 guard/net/app、`daemon` 依赖全部功能包、`cli` 依赖全部包与 daemon/dsh。因此功能流**不需要**改别人的 `package.json` 就能被集成；如需新依赖，只加在自己的包内并在汇报里列出。**测试里引用其他 workspace 包也必须在自身 `package.json` 声明 `devDependencies`**（hoisted 布局不可依赖偶然解析；CI 会暴露，M3 的 `packages/net` 曾因此失败）。
 4. **规则类型**：实现 `RuleModule`（在 `@boundary-manager/core`），在 `packages/policy/src/rules/index.ts` 末尾追加登记。规则模块必须是纯函数。
 5. **守护进程能力**：实现 `DaemonModule`（W1 在 `packages/daemon` 导出），在 `packages/daemon/src/modules.ts` 末尾追加登记。模块不得互相 import。
 6. **Studio 页面**：放在 `apps/studio/src/features/<feature>/`，通过 `apps/studio/src/features/index.ts` 末尾追加注册；公共组件与主题在 `apps/studio/src/shared/**`（只读）。
