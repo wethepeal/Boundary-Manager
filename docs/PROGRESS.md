@@ -18,7 +18,7 @@
 | M2.6 前端界面打磨 | W9 | ⬜ 未开始（按需/横向） | — | — | 可多轮；启动卡见 `WORKSTREAMS.md` §6-W9；只改 Studio 表现层，不改功能 |
 | M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885` + 依赖声明修复 `dc8b158`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；CI success（`dc8b158`）；tag `m3` |
 | M4 软件禁用 | W4 | ✅ 已验收 | 2026-12-15 | 通过（附 F-10 非阻塞观察项） | commit `af41b0f` + lead 修复 `994f910`；373 tests / 31 files；AC-A-1…5；Windows 真机 `app sample` 352 进程/10.6ms、`app list` 626 应用；Studio 软件禁用页渲染正常；本地 verify 连续 2 次全绿 |
-| M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
+| M5 加密库 + 2FA | W5 | ✅ 已验收 | 2026-12-15 | 通过（真实 DSH 内 MCP/2FA 端到端随 F-7 后置；TOTP 真机流程仅单测） | commit `bb2a457`；431 tests / 39 files；真实 DPAPI + 注入 + 2FA 读 + 租约一次性 + 脱敏 + 无明文落盘 + 换 KEK 拒解实测；CI 结果随推送确认；tag `m5` |
 | M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |
 | M7 硬化与交付 | W7 | ⬜ 未开始 | — | — | 依赖 M0–M6 |
 
@@ -33,8 +33,8 @@
 | 守卫目录 | AC-G-1…8 | W2 | ✅（AC-G-4 真实 DSH 会话未验证，见 F-7） | `packages/guard/test/guard.test.ts`（28，含 AC-G-2、junction/8.3 边角）；`packages/adapters/dsh/test/adapter.test.ts`（AC-G-1/4/7 钩子）；`generator.test.ts`（AC-G-6/7 联调）；`apps/studio/test/server-api.test.ts`（AC-G-8）；p95=154µs（1000 规则，AC-G-5） |
 | 网络与浏览器 | AC-N-1…6 | W3 | ✅（深层通道需 CDP 桥，属已知边界） | `packages/net/test/*`（70）；`packages/adapters/dsh/test/{net-integration,adapter}.test.ts`（配置→编译→快照→evaluate；web_fetch 与 Playwright navigate 均 deny）；`apps/studio/test/server-api.test.ts`（保存 net 配置→features.net 与 bmd 同步）；CDP 桥内部接线测试 |
 | 软件禁用 | AC-A-1…5 | W4 | ✅（真实杀进程未手工实测） | `packages/app/test/daemon.test.ts`（AC-A-2…5：假进程提供器下的检测/终止/人类不误杀/killFailed/1000 进程开销）；`packages/adapters/dsh/test/app-integration.test.ts`（AC-A-1 插件 pre-execute deny + 后台命中→入队中断→插件取消会话）；真机只读验证：`app sample` 352 进程、`app list` 626 应用（exit 0） |
-| 加密库 | AC-V-1…6 | W5 | ⬜ | — |
-| 双因素认证 | AC-2-1…5 | W5 | ⬜ | — |
+| 加密库 | AC-V-1…6 | W5 | ✅ | `packages/vault/test/{service,store,rule-module,totp,twofa}.test.ts`、`packages/crypto/test/crypto.test.ts`、`packages/adapters/dsh/test/vault-integration.test.ts`（AC-V-6）；lead 实测：3 个测试密码文件写入→列表无明文→注入执行哈希一致→打印明文被 `[redacted:secret]`→2FA 批准后 `secret read` 一次成功→同租约复用失败→data 目录无明文→换 KEK 报 `BM_VAULT_KEY_MISMATCH` |
+| 双因素认证 | AC-2-1…5 | W5 | ✅（真机 TOTP 输入流程未手工实测） | `packages/vault/test/twofa.test.ts`、`totp.test.ts`；lead 实测 challenge 创建（TTL 120s）→ `--confirm` 批准 → 一次性 lease → 复用触发 `2fa-lease-reused` 告警审计 |
 | 脱敏扫描 | AC-S-1…6 | W6 | ⬜ | — |
 | 审计 | AC-AU-1、AC-AU-2 | W1 | ✅ | AC-AU-1：`packages/daemon/test/audit-store.test.ts`（逐位篡改定位）；AC-AU-2：无删除/编辑 API + `host.test.ts` 路由面断言（插件工具面在 M2 继续保证） |
 | 证据包 | AC-EV-1…5 | W1 | ✅（含 M2 联调） | `packages/evidence/test/{bundle,overlap,chain}.test.ts`、`packages/daemon/test/export.test.ts`；`generator.test.ts` 的 AC-EV-1/4 联调；CLI `bm evidence export/verify` |
@@ -65,6 +65,7 @@
 | F-8 | 产物中的守卫规则路径以 `pathParts` 分段存储：不出现完整绝对路径字符串（满足 AC-ST-4 字面口径），但分段仍包含本机目录名 | 对外口径只说「不含密钥素材与未分段的本机绝对路径」，不要称「不含任何本机路径信息」 | 低（方向已记） |
 | F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | **移交 W9（可选，改 index.html 加 favicon）** | 低 |
 | F-10 | `app` 后台监控默认 `monitor=true`：全新数据目录下 bmd 在「功能未启用、未做过配置同步」时也会每 2s 采样（Studio 页却写「features.app=false：bmd 也不会启动进程采样」；沙箱下表现为持续 `spawn EPERM` warn）。经 Studio 保存后会被同步为 `monitor=false`，所以仅初始态不一致 | 由 W4/W7 决定：daemon 初始缺省 `monitor=false`，或启动时按配置功能开关同步，或修正 Studio 文案 | 中/低（隐私预期与文案一致性） |
+| F-11 | 真实 DSH 内 `bm.secret.*` MCP 工具与 2FA 交互的端到端未验证（MCP stdio 桥随产物下发、读取 runtime.json；本机实测停留在 daemon `/mcp` 之外与单元/集成测试层） | 随 F-7 后置 M7 或用户真实安装一次补证 | 低（验证覆盖） |
 
 ### 3.2 增量任务（非里程碑补丁）
 
@@ -131,4 +132,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**当前待办**：**W5（M5 加密库 + 2FA）**，启动卡见 `WORKSTREAMS.md` §6-W5（已按 P-2/P-3 教训预授权 MCP/配置/Studio 集成触点）。W9（M2.6 前端打磨）待用户决定时机。
+**当前待办**：**W6（M6 脱敏扫描）**，启动卡见 `WORKSTREAMS.md` §6-W6（已预授权功能开关与 Studio API 集成触点）。W9（M2.6 前端打磨）待用户决定时机。

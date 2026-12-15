@@ -207,12 +207,13 @@
 
 ```text
 你是 Boundary Manager 的 W6 会话：项目脱敏扫描（里程碑 M6）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.6、§11 M6。
-可写：packages/scan/**、apps/studio/src/features/scan/**、apps/cli/src/commands/scan.ts；追加式：commands/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（仅追加）。
-其余只读。
-目标：规则包 v1、熵检测、git 历史流式扫描、等级 L0–L4、JSON/MD/SARIF 报告、黑白名单、`bm scan`、Studio 页；默认不联网。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（集成接法）→ docs/PROJECT-PLAN.md 的 §6.6、§11 M6、AC-S。
+可写：packages/scan/**、apps/studio/src/features/scan/**、apps/cli/src/commands/scan.ts；追加式：apps/cli/src/commands/index.ts、packages/daemon/src/modules.ts、apps/studio/src/features/index.ts、packages/policy/src/rules/index.ts（仅末尾追加，如需要）。
+按 P-2/P-3/P-4 模式预授权的集成触点：packages/adapters/dsh/**（config/types 放行 features.scan 与 scan 配置段；如需把 scan 设置纳入快照则改 policy-compile 并补测试；不改既有 guard/net/app/vault 语义）、apps/studio/src/pages/OverviewPage.tsx（scan 卡片改为已实现/可切换）、apps/studio/src/shared/api.ts、apps/studio/server/api.mjs（新增 scan 运行/状态/报告路由与配置同步；绝不动 W8 的 token/Host/Origin 校验与既有路由鉴权）、相关测试。其余只读；超出范围写契约变更请求。
+目标：规则包 v1、熵检测、git 历史流式扫描、等级 L0–L4、JSON/MD/SARIF 报告、黑白名单、`bm scan`、Studio 页；默认不联网；扫描运行可记入审计（如需要）。
+约束：不改 packages/net / packages/app / packages/guard / packages/vault 已有语义；不改 core 冻结文件；测试引用其他 workspace 包必须在自身 package.json 声明 devDependencies；扫描默认不调用外部 API/不联网；报告默认脱敏；不写真实凭证到仓库；若新增独立进程/端口，在汇报里提「启动器变更需求」。
 出口：AC-S-1…6 全绿；10 万行 < 60s；报告默认不含明文。
-完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+完成标准：npm run verify 全绿（含 Studio typecheck + vite build）；已 commit（建议 feat(m6): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
 ```
 
 ### W7
@@ -270,4 +271,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 2026-12-15 | 新增 W9（M2.6 前端界面打磨，横向按需）、AC-U-1…4、W9 启动卡；F-9 移交 W9 |
 | 2026-12-15 | P-2/P-3 验收：M3 通过；W4 启动卡按 P-2/P-3 接法预授权 app 规则接入触点（adapter-dsh 配置/快照编译、Studio 卡片与同步） |
 | 2026-12-15 | M4 验收：W4 通过；W5 启动卡预授权 MCP/配置/Studio 集成触点（含 templates/dsh-bundle MCP 客户端接线、CI 不依赖 DPAPI） |
+| 2026-12-15 | M5 验收：W5 通过（真实 DPAPI/注入/2FA 实测）；W6 启动卡预授权 features.scan 与 Studio API/卡片集成触点 |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |
