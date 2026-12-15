@@ -18,5 +18,8 @@
   },
   "dependencies": {
     "@boundary-manager/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@boundary-manager/policy": "workspace:*"
   }
 }

@@ -204,6 +204,10 @@ importers:
       '@boundary-manager/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@boundary-manager/policy':
+        specifier: workspace:*
+        version: link:../policy
 
   packages/policy:
     dependencies:
