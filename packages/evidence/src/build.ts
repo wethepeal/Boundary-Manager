@@ -264,6 +264,10 @@ function buildSummaryMarkdown(args: {
 
   lines.push('## 已知空洞（§9.4）');
   lines.push('');
+  lines.push(
+    '> 以下 mitigation 按当前源码实际覆盖口径列示（未实现的缓解已明确标注）；rt-* 为 W7 红队实测新增已知洞/配置局限。',
+  );
+  lines.push('');
   const listed = new Set(declaration.knownGaps);
   for (const gap of KNOWN_GAPS) {
     if (!listed.has(gap.id)) continue;

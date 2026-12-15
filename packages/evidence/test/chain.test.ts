@@ -6,6 +6,7 @@ import {
   generateEvidenceSigningKey,
   GENESIS_PREV_HASH,
   hashAuditEvent,
+  KNOWN_GAPS,
   publicKeysEqual,
   REQUIRED_KNOWN_GAP_IDS,
   sha256Tagged,
@@ -50,11 +51,52 @@ describe('audit chain hash', () => {
 });
 
 describe('declaration validation', () => {
-  it('accepts a complete declaration listing all §9.4 gaps', () => {
+  it('accepts a complete declaration listing all required gaps', () => {
     const declaration = makeDeclaration();
     expect(validateDeclaration(declaration)).toEqual([]);
     expect(declaration.knownGaps).toEqual(REQUIRED_KNOWN_GAP_IDS);
+    expect(declaration.knownGaps).toHaveLength(9);
     expect(declaration.protectionMode).toBe('soft');
+  });
+
+  it('F-13: includes the three W7 red-team gaps and source-accurate mitigations', () => {
+    const byId = new Map(KNOWN_GAPS.map((gap) => [gap.id, gap]));
+    expect(REQUIRED_KNOWN_GAP_IDS).toEqual([
+      'shell-arbitrary-command',
+      'encoded-or-obfuscated-access',
+      'third-party-cli-exfiltration',
+      'plugin-or-profile-tampering',
+      'daemon-disabled',
+      'os-level-bypass',
+      'rt-env-file-rename',
+      'rt-payment-form-encoding',
+      'rt-hash-only-repackage',
+    ]);
+    expect(new Set(REQUIRED_KNOWN_GAP_IDS).size).toBe(REQUIRED_KNOWN_GAP_IDS.length);
+    for (const id of ['rt-env-file-rename', 'rt-payment-form-encoding', 'rt-hash-only-repackage']) {
+      expect(byId.has(id), id).toBe(true);
+    }
+    for (const gap of KNOWN_GAPS) {
+      expect(gap.title.trim(), `${gap.id}.title`).not.toBe('');
+      expect(gap.mitigation.trim(), `${gap.id}.mitigation`).not.toBe('');
+      expect(gap.residualRisk.trim(), `${gap.id}.residualRisk`).not.toBe('');
+    }
+    // 不保留与源码不符的历史缓解承诺
+    expect(byId.get('shell-arbitrary-command')?.mitigation).toContain('未实现');
+    const encoded = byId.get('encoded-or-obfuscated-access')?.mitigation ?? '';
+    expect(encoded).toContain('未实现');
+    expect(encoded).not.toContain('高熵串检测 + 行为序列');
+    expect(byId.get('third-party-cli-exfiltration')?.mitigation).toContain('未实现');
+    expect(byId.get('third-party-cli-exfiltration')?.mitigation).toContain('仅覆盖');
+    expect(byId.get('plugin-or-profile-tampering')?.mitigation).toContain('未实现');
+    expect(byId.get('daemon-disabled')?.mitigation).toContain('degradedMode=deny');
+    // 新增 rt-* 的缓解与残余风险
+    expect(byId.get('rt-env-file-rename')?.mitigation).toContain('目录级');
+    expect(byId.get('rt-env-file-rename')?.mitigation).toContain('scanProject');
+    expect(byId.get('rt-payment-form-encoding')?.mitigation).toContain('provider-domain');
+    expect(byId.get('rt-payment-form-encoding')?.mitigation).toContain('不解码');
+    expect(byId.get('rt-hash-only-repackage')?.mitigation).toContain('signer');
+    expect(byId.get('rt-hash-only-repackage')?.mitigation).toContain('非密码学验签');
   });
 
   it('accepts explicit execAllowlist including shell entries', () => {
@@ -94,7 +136,7 @@ describe('declaration validation', () => {
     }
   });
 
-  it('requires every §9.4 gap id in knownGaps', () => {
+  it('requires every required gap id in knownGaps', () => {
     for (const gap of REQUIRED_KNOWN_GAP_IDS) {
       const declaration = makeDeclaration({
         knownGaps: REQUIRED_KNOWN_GAP_IDS.filter((id) => id !== gap),

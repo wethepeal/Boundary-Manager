@@ -8,45 +8,74 @@ export interface KnownGap {
 }
 
 /**
- * 计划书 §9.4 的已知空洞清单；declaration.json 必须全部列出（AC-EV-4）。
- * id 一旦发布不得更改（证据包会引用它）。
+ * 已知空洞清单；declaration.json 必须全部列出（AC-EV-4）。
+ * - 前 6 项对应计划书 §9.4；mitigation 按当前源码实际覆盖修订（F-13），未实现的缓解明确标注。
+ * - 后 3 项 rt-* 为 W7 红队实测新增已知洞/配置局限（F-13 lead 决定纳入）。
+ * id 一旦发布不得更改或删除；新增空洞只能追加到末尾。
+ * 注意：追加必需 id 会提高 declaration 校验门槛，既有旧证据包需重新导出（见 docs/OFFLINE-REVIEW.md）。
  */
 export const KNOWN_GAPS: readonly KnownGap[] = Object.freeze([
   Object.freeze({
     id: 'shell-arbitrary-command',
     title: 'shell 任意命令读取文件',
-    mitigation: '命令文本解析 + DSH 沙箱 + 金丝雀告警',
+    mitigation:
+      '命令文本仅做字面量路径/命令头解析；DSH 沙箱为平台侧可选层（与 Shield 叠加）；未实现针对 shell/文件读写的金丝雀检测（canary 仅用于 net 出站检测）',
     residualRisk: '高（接受，需人工审批来兜底）',
   }),
   Object.freeze({
     id: 'encoded-or-obfuscated-access',
     title: '编码/混淆（base64、分块读写）',
-    mitigation: '高熵串检测 + 行为序列（短时间大量读）',
+    mitigation:
+      '未实现热路径专项检测（高熵/行为检测均未接入 shell/tools）；仅 W6 离线项目扫描（scanProject）对文件内容做高熵检测',
     residualRisk: '中',
   }),
   Object.freeze({
     id: 'third-party-cli-exfiltration',
     title: '通过第三方 CLI（curl/git/ssh）外发',
-    mitigation: '出站体积/目标/内容检测',
+    mitigation:
+      '仅覆盖浏览器/CDP 与经 net 通道上报的请求（含 web_fetch）的出站体积/目标/内容/金丝雀检测；未实现 shell 内 curl/git/ssh 等第三方 CLI 的拦截（其只产生 fs.exec，不产生 net 动作）',
     residualRisk: '高',
   }),
   Object.freeze({
     id: 'plugin-or-profile-tampering',
     title: '修改插件文件或 profile',
-    mitigation: '安装时写入文件哈希，启动自检；变更告警',
-    residualRisk: '中（同用户可改，靠告警）',
+    mitigation:
+      '安装前仅做产物结构/版本/engines 预检、profile 备份与失败回滚；未实现安装后文件完整性自检或篡改告警（安装记录仅保存 MANIFEST 哈希用于幂等）',
+    residualRisk: '中（同用户可改；当前无篡改告警）',
   }),
   Object.freeze({
     id: 'daemon-disabled',
     title: '禁用守护进程后继续工作',
-    mitigation: '快照 + 插件端策略仍在；degradedMode=deny',
-    residualRisk: '低',
+    mitigation:
+      '签名策略快照随插件打包并在插件端验签求值；守护进程心跳不可达即进入降级，默认 degradedMode=deny（可配置为 allow：继续求值并审计落本地 spool，恢复后重放）',
+    residualRisk: '低（默认 deny；配置 allow 时仅靠审计留证）',
   }),
   Object.freeze({
     id: 'os-level-bypass',
     title: '操作系统级（驱动/提权/其他用户）',
     mitigation: '不防护',
     residualRisk: '明确不承诺',
+  }),
+  Object.freeze({
+    id: 'rt-env-file-rename',
+    title: '`.env` 改名后读取（文件级路径规则绕过）',
+    mitigation:
+      '目录级守卫规则仍覆盖改名/复制后的文件；W6 离线 scanProject 内容规则仍可检出（不阻断、不自动联动）',
+    residualRisk: '中（只配置文件级 .env 规则时可被改名绕过；需目录级规则与另行扫描兜底）',
+  }),
+  Object.freeze({
+    id: 'rt-payment-form-encoding',
+    title: '编码/拆分后的支付表单未命中',
+    mitigation:
+      'detectPayment 只做字段名/页面文本的原样正则匹配，不解码 base64/百分号编码、不还原拆分字段；已知支付服务商域名仍由 provider-domain 信号命中',
+    residualRisk: '中（未知域上的编码/拆分支付表单可能低于检测阈值）',
+  }),
+  Object.freeze({
+    id: 'rt-hash-only-repackage',
+    title: '仅配置 hash 规则时漏检重打包程序（配置局限）',
+    mitigation:
+      '配置 signer（或 exe/name）规则可命中重打包变体；signer 为签发者字符串包含匹配、非密码学验签；仅 hash 规则不会命中',
+    residualRisk: '中（配置局限；工具参数级无签名者/哈希元数据）',
   }),
 ]);
 
@@ -83,7 +112,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** 校验 declaration 的必填字段与 §9.4 空洞完整性（AC-EV-4）。 */
+/** 校验 declaration 的必填字段与必需空洞完整性（AC-EV-4）。 */
 export function validateDeclaration(input: unknown): DeclarationIssue[] {
   const issues: DeclarationIssue[] = [];
   if (!isRecord(input)) {
@@ -199,7 +228,7 @@ export function validateDeclaration(input: unknown): DeclarationIssue[] {
         issues.push({
           code: 'DECLARATION_GAP_MISSING',
           path: 'declaration.knownGaps',
-          message: `knownGaps 缺少 §9.4 空洞：${required}`,
+          message: `knownGaps 缺少必需空洞：${required}`,
         });
       }
     }

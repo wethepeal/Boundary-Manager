@@ -154,7 +154,7 @@ describe('F-1: bm evidence verify --trusted-key', () => {
     expect(payload.bundles[0]?.result.ok).toBe(true);
     expect(payload.bundles[0]?.result.issues).toEqual([]);
     expect(payload.bundles[0]?.result.declaration?.protectionMode).toBe('soft');
-    expect(payload.bundles[0]?.result.declaration?.knownGaps.length).toBe(6);
+    expect(payload.bundles[0]?.result.declaration?.knownGaps.length).toBe(9);
     expect(payload.bundles[0]?.result.declaration?.shellAllowlistEntries).toBe(0);
   });
 
@@ -207,7 +207,7 @@ describe('F-1: bm evidence verify --trusted-key', () => {
     const text = result.stdout.join('\n');
     expect(text).toContain('签名公钥与 --trusted-key 一致');
     expect(text).toContain('声明：protectionMode=soft');
-    expect(text).toContain('knownGaps=6');
+    expect(text).toContain('knownGaps=9');
   });
 });
 
@@ -311,5 +311,80 @@ describe('证据包增强：summary 软约束口径与 declaration 空洞披露�
     expect(payload.bundles[0]?.result.issues.map((issue) => issue.code)).toContain(
       'DECLARATION_SHELL_ALLOWLIST_UNDISCLOSED',
     );
+  });
+});
+
+describe('F-13: 证据包已知洞口径（源码核实 + 红队新增 rt-*）', () => {
+  it('旧版 6 空洞声明的证据包在新 verify 下失败并列出三个 rt-* 缺失', async () => {
+    const root = tempRoot();
+    const { dir, key } = writeBundle(root);
+    const declarationPath = join(dir, 'declaration.json');
+    const declaration = JSON.parse(readFileSync(declarationPath, 'utf8')) as {
+      knownGaps: string[];
+    };
+    declaration.knownGaps = declaration.knownGaps.filter((id) => !id.startsWith('rt-'));
+    expect(declaration.knownGaps).toHaveLength(6);
+    writeFileSync(declarationPath, `${JSON.stringify(declaration, null, 2)}\n`, 'utf8');
+    reseal(dir, key);
+
+    const result = await runCli(['verify', dir, '--json']);
+    expect(result.code).toBe(1);
+    const payload = JSON.parse(result.stdout.join('\n')) as {
+      ok: boolean;
+      bundles: {
+        result: { ok: boolean; issues: { code: string; message: string }[] };
+      }[];
+    };
+    expect(payload.ok).toBe(false);
+    const issues = payload.bundles[0]?.result.issues ?? [];
+    const missing = issues.filter((issue) => issue.code === 'DECLARATION_GAP_MISSING');
+    expect(missing).toHaveLength(3);
+    for (const id of ['rt-env-file-rename', 'rt-payment-form-encoding', 'rt-hash-only-repackage']) {
+      expect(
+        missing.some((issue) => issue.message.includes(id)),
+        id,
+      ).toBe(true);
+    }
+    expect(
+      issues.some((issue) =>
+        ['SIGNATURE_INVALID', 'EVIDENCE_FILE_HASH_MISMATCH', 'EVENT_HASH_MISMATCH'].includes(
+          issue.code,
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it('新导出包的 summary 与 declaration 披露全部 9 个空洞及修订后的缓解口径', async () => {
+    const root = tempRoot();
+    const { dir, key } = writeBundle(root);
+    const keyFile = join(root, 'device-public.pem');
+    writeFileSync(keyFile, key.publicKeyPem, 'utf8');
+
+    const summary = readFileSync(join(dir, 'summary.md'), 'utf8');
+    expect(summary).toContain('rt-env-file-rename');
+    expect(summary).toContain('rt-payment-form-encoding');
+    expect(summary).toContain('rt-hash-only-repackage');
+    expect(summary).toContain('未实现的缓解已明确标注');
+    expect(summary).toContain('未实现热路径专项检测');
+    expect(summary).not.toContain('高熵串检测 + 行为序列（短时间大量读）');
+    expect(summary).not.toContain('安装时写入文件哈希，启动自检；变更告警');
+
+    const declaration = JSON.parse(readFileSync(join(dir, 'declaration.json'), 'utf8')) as {
+      knownGaps: string[];
+    };
+    expect(declaration.knownGaps).toHaveLength(9);
+    for (const id of ['rt-env-file-rename', 'rt-payment-form-encoding', 'rt-hash-only-repackage']) {
+      expect(declaration.knownGaps).toContain(id);
+    }
+
+    const verified = await runCli(['verify', dir, '--trusted-key', keyFile, '--json']);
+    expect(verified.code).toBe(0);
+    const payload = JSON.parse(verified.stdout.join('\n')) as {
+      bundles: {
+        result: { ok: boolean; declaration?: { knownGaps: string[] } };
+      }[];
+    };
+    expect(payload.bundles[0]?.result.ok).toBe(true);
+    expect(payload.bundles[0]?.result.declaration?.knownGaps).toHaveLength(9);
   });
 });

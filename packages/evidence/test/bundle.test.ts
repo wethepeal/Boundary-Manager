@@ -385,6 +385,46 @@ describe('evidence declaration requirements (AC-EV-4)', () => {
     ).toBe(true);
   });
 
+  it('F-13: legacy 6-gap declarations fail with the three new rt-* gaps listed', () => {
+    const key = newKey();
+    const dir = exportBundle(makeChainedEvents(2), key);
+    const declarationPath = join(dir, 'declaration.json');
+    const declaration = JSON.parse(readFileSync(declarationPath, 'utf8')) as {
+      knownGaps: string[];
+    };
+    declaration.knownGaps = [
+      'shell-arbitrary-command',
+      'encoded-or-obfuscated-access',
+      'third-party-cli-exfiltration',
+      'plugin-or-profile-tampering',
+      'daemon-disabled',
+      'os-level-bypass',
+    ];
+    writeFileSync(declarationPath, `${JSON.stringify(declaration, null, 2)}\n`, 'utf8');
+    resealBundle(dir, key);
+    const result = verifyEvidenceBundle(dir);
+    expect(result.ok).toBe(false);
+    const missing = result.issues.filter((issue) => issue.code === 'DECLARATION_GAP_MISSING');
+    expect(missing).toHaveLength(3);
+    for (const id of ['rt-env-file-rename', 'rt-payment-form-encoding', 'rt-hash-only-repackage']) {
+      expect(
+        missing.some((issue) => issue.message.includes(id)),
+        id,
+      ).toBe(true);
+    }
+    // 旧包的签名、文件哈希、事件链本身仍自洽；失败仅来自 declaration 必需空洞门槛提高
+    expect(
+      result.issues.some((issue) =>
+        [
+          'SIGNATURE_INVALID',
+          'EVIDENCE_FILE_HASH_MISMATCH',
+          'EVENT_HASH_MISMATCH',
+          'SUMMARY_GAP_UNDISCLOSED',
+        ].includes(issue.code),
+      ),
+    ).toBe(false);
+  });
+
   it('AC-EV-4: missing required declaration fields fails verify', () => {
     const cases: Array<[string, string]> = [
       ['platform', 'DECLARATION_FIELD_MISSING'],
@@ -522,6 +562,13 @@ describe('evidence summary content', () => {
     expect(summary).toContain('execAllowlist 状态');
     expect(summary).toContain('已知空洞（§9.4）');
     expect(summary).toContain('shell-arbitrary-command');
+    expect(summary).toContain('rt-env-file-rename');
+    expect(summary).toContain('rt-payment-form-encoding');
+    expect(summary).toContain('rt-hash-only-repackage');
+    expect(summary).toContain('未实现的缓解已明确标注');
+    expect(summary).toContain('未实现热路径专项检测');
+    expect(summary).not.toContain('高熵串检测 + 行为序列（短时间大量读）');
+    expect(summary).not.toContain('安装时写入文件哈希，启动自检；变更告警');
   });
 });
 

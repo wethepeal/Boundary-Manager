@@ -12,7 +12,7 @@
 | `events.jsonl` | 时间范围内连续链段的审计事件（规范 JSON，逐行一条） |
 | `chain.json` | 事件哈希链摘要（`eventCount` / `firstSeq` / `lastSeq` / `lastHash`） |
 | `rules.snapshot.json` | 导出时的策略快照（HMAC 签名；验签密钥不在包内） |
-| `declaration.json` | 声明：`protectionMode`、`platform`、`adapterVersion`、`rulesVersion`、`execAllowlist`、**全部 §9.4 `knownGaps`** |
+| `declaration.json` | 声明：`protectionMode`、`platform`、`adapterVersion`、`rulesVersion`、`execAllowlist`、**全部必需 `knownGaps`（§9.4 六项 + 红队新增三项 `rt-*`，共 9 项）** |
 | `summary.md` | 人读摘要；顶部固定写「能证明 / 不能证明 / 软约束口径」 |
 | `manifest.json` | 文件清单 + 每文件 SHA-256 + 设备指纹 + 生成器版本 |
 | `SIGNATURE` | 对 `manifest.json` 字节的 Ed25519 签名与包内公钥 |
@@ -56,9 +56,11 @@ node apps\cli\dist\index.js evidence verify .\bundle --trusted-key .\device-publ
 
    退出码 0 表示通过；1 表示失败（看 `bundles[].result.issues` 与 `firstBadEvent`）。
 3. 人工抽读 `summary.md` 顶部「能证明 / 不能证明 / 软约束口径」，并阅读 `declaration.json`：
-   - `knownGaps` 必须包含 §9.4 的全部 6 个空洞（`shell-arbitrary-command`、`encoded-or-obfuscated-access`、`third-party-cli-exfiltration`、`plugin-or-profile-tampering`、`daemon-disabled`、`os-level-bypass`），重复/缺失都会报错。
+   - `knownGaps` 必须包含全部 9 个必需空洞：§9.4 的 `shell-arbitrary-command`、`encoded-or-obfuscated-access`、`third-party-cli-exfiltration`、`plugin-or-profile-tampering`、`daemon-disabled`、`os-level-bypass`，以及 W7 红队新增的 `rt-env-file-rename`、`rt-payment-form-encoding`、`rt-hash-only-repackage`；重复/缺失都会报错。`summary.md` 中的 mitigation 文案按当前源码实际覆盖口径列示（未实现的缓解会明确写出，不保留历史承诺）。
    - `execAllowlist` 列出被登记的可执行文件；**任何 `isShell=true` 条目都等价于放开任意执行**，`summary.md` 必须显著披露（`DECLARATION_SHELL_ALLOWLIST_UNDISCLOSED` 检查），审核时应重点看这一项。
    - `protectionMode` 应为 `soft`（v1 软约束）；`hard` 只作标签，不代表具备强隔离。
+
+   > **旧证据包兼容性（F-13）**：本补充只提高 `declaration.json` 的必需空洞清单（6 → 9）并修订 mitigation 文案，不改变哈希链、manifest 文件清单或 Ed25519 签名语义，`formatVersion` 仍为 1。F-13 之前导出的证据包其 `declaration.json` 只含旧 6 项，新版 `bm evidence verify` 会因缺少 `rt-env-file-rename`、`rt-payment-form-encoding`、`rt-hash-only-repackage` 报 3 个 `DECLARATION_GAP_MISSING` 而失败（旧包自身的签名、文件哈希与事件哈希链仍通过）。请用当前版本 `bm evidence export` 从审计库重新导出，不要就地补写旧包（会改变 manifest 哈希与 SIGNATURE）。新导出的 9 项包仍可被旧版 verify 接受（旧版只强制旧 6 项且允许额外 id）。
 4. 若一次审核多个时间段/多个会话的证据包，可一次传入多个目录；工具会按 `seq` 对齐时间范围重叠的包并报告矛盾（`OVERLAP_EVENT_MISMATCH` / `OVERLAP_SEQ_MISSING`）：
 
    ```powershell
@@ -76,7 +78,7 @@ node apps\cli\dist\index.js evidence verify .\bundle --trusted-key .\device-publ
 | `EVIDENCE_FILE_HASH_MISMATCH` / `EVIDENCE_FILE_MISSING` / `EVIDENCE_FILE_UNEXPECTED` | 文件被改、缺失或夹带未登记文件 |
 | `EVENT_HASH_MISMATCH` / `EVENT_PREV_HASH_MISMATCH` / `EVENT_SEQ_GAP` / `CHAIN_MISMATCH` | 事件或哈希链被改写/不连续 |
 | `EVENT_NON_CANONICAL` | 事件行不是规范 JSON（被重排/重写） |
-| `DECLARATION_GAP_MISSING` / `DECLARATION_KNOWN_GAPS_DUPLICATE` | `knownGaps` 缺失 §9.4 空洞或出现重复 |
+| `DECLARATION_GAP_MISSING` / `DECLARATION_KNOWN_GAPS_DUPLICATE` | `knownGaps` 缺失必需空洞（含 3 个 `rt-*`；F-13 前旧包会命中）或出现重复 |
 | `DECLARATION_FIELD_MISSING` / `DECLARATION_RULES_VERSION_MISMATCH` | declaration 必填字段缺失或与快照版本不一致 |
 | `SUMMARY_DISCLAIMER_MISSING` / `SUMMARY_SOFT_CONSTRAINT_MISSING` | `summary.md` 缺少「能证明/不能证明」或「软约束口径」 |
 | `SUMMARY_GAP_UNDISCLOSED` | `summary.md` 未披露 `declaration.json` 中的某个空洞 |
@@ -88,7 +90,7 @@ node apps\cli\dist\index.js evidence verify .\bundle --trusted-key .\device-publ
 
 ```text
 ✓ .local\e2e-evidence\bundle-real：校验通过（事件 21 条，文件 5 个，签名公钥与 --trusted-key 一致）
-  声明：protectionMode=soft · platform=win32 · rulesVersion=1 · knownGaps=6 · execAllowlist=0（isShell=0）
+  声明：protectionMode=soft · platform=win32 · rulesVersion=1 · knownGaps=9 · execAllowlist=0（isShell=0）
 ```
 
 固定错误公钥时：
@@ -102,4 +104,4 @@ node apps\cli\dist\index.js evidence verify .\bundle --trusted-key .\device-publ
 
 - 证据包证明的是**记录本身**未被篡改以及签名归属；不证明同用户下的 AI 无法读取/篡改本机数据目录或内存（见计划书 §9.1）。
 - 快照的 HMAC 验签需要设备密钥，离线审核只检查快照形状与签名格式，不重算 HMAC；设备密钥不应交给审核方。
-- `knownGaps` 只能披露已知空洞，不代表已经覆盖所有未知绕过；新增绕过（如红队记录中的 `rt-*`）请作为补充说明随审核材料提交。
+- `knownGaps` 只能披露已登记的空洞，不代表已经覆盖所有未知绕过；红队新增的 `rt-*` 已纳入 `KNOWN_GAPS` 与 `declaration.json`，未来新增绕过仍需更新声明并重新导出后才能随包披露。
