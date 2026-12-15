@@ -214,23 +214,106 @@ function tokenizeSegment(segment: string): string[] {
   return tokens;
 }
 
-function fileReadTokens(tokens: readonly string[]): string[] {
-  return tokens.slice(1).filter((token) => pathLike(token));
-}
+const POWERSHELL_PATH_OPTIONS: ReadonlySet<string> = new Set([
+  '-path',
+  '-literalpath',
+  '-pspath',
+  '-filepath',
+]);
 
-function optionPath(tokens: readonly string[]): string[] {
+/**
+ * 已知“取值不是路径”的 PowerShell 参数：跳过后面的值，避免把 UTF8 / 1 这类
+ * 选项值解析成相对路径而产生伪 fs.read / fs.write / fs.delete。
+ * 已知路径参数仍由 pathOptions 解析；未知选项保持保守，不猜测其后一个 token 的语义。
+ */
+const POWERSHELL_VALUE_OPTIONS: ReadonlySet<string> = new Set([
+  '-encoding',
+  '-totalcount',
+  '-tail',
+  '-head',
+  '-first',
+  '-last',
+  '-readcount',
+  '-delimiter',
+  '-stream',
+  '-credential',
+  '-erroraction',
+  '-warningaction',
+  '-informationaction',
+  '-progressaction',
+  '-errorvariable',
+  '-warningvariable',
+  '-informationvariable',
+  '-outvariable',
+  '-outbuffer',
+  '-pipelinevariable',
+  '-value',
+  '-itemtype',
+  '-width',
+  '-inputobject',
+]);
+
+const OPTION_PATH_OPTIONS: ReadonlySet<string> = new Set([
+  ...POWERSHELL_PATH_OPTIONS,
+  '-destination',
+  '--file',
+  '-f',
+]);
+
+const HEAD_TAIL_VALUE_OPTIONS: ReadonlySet<string> = new Set([
+  '-n',
+  '--lines',
+  '-c',
+  '--bytes',
+  '-s',
+  '--sleep-interval',
+  '--pid',
+]);
+
+function pathArguments(
+  tokens: readonly string[],
+  options: {
+    readonly pathOptions?: ReadonlySet<string>;
+    readonly valueOptions?: ReadonlySet<string>;
+  } = {},
+): string[] {
   const out: string[] = [];
   for (let index = 1; index < tokens.length; index += 1) {
     const token = tokens[index] ?? '';
-    if (['-Path', '-LiteralPath', '-Filepath', '--file', '-f'].includes(token)) {
+    const option = token.toLowerCase();
+    if (options.pathOptions?.has(option) === true) {
       const next = tokens[index + 1];
       if (next !== undefined && pathLike(next)) out.push(next);
+      index += 1;
+      continue;
+    }
+    if (options.valueOptions?.has(option) === true) {
       index += 1;
       continue;
     }
     if (!token.startsWith('-') && pathLike(token)) out.push(token);
   }
   return out;
+}
+
+function fileReadTokens(head: string, tokens: readonly string[]): string[] {
+  if (head === 'get-content' || head === 'gc') {
+    return pathArguments(tokens, {
+      pathOptions: POWERSHELL_PATH_OPTIONS,
+      valueOptions: POWERSHELL_VALUE_OPTIONS,
+    });
+  }
+  if (head === 'head' || head === 'tail') {
+    return pathArguments(tokens, { valueOptions: HEAD_TAIL_VALUE_OPTIONS });
+  }
+  return pathArguments(tokens);
+}
+
+function optionPath(tokens: readonly string[]): string[] {
+  return pathArguments(tokens, {
+    pathOptions: OPTION_PATH_OPTIONS,
+    valueOptions: POWERSHELL_VALUE_OPTIONS,
+  });
 }
 
 function parseShellCommand(
@@ -249,7 +332,7 @@ function parseShellCommand(
     const tokens = tokenizeSegment(segment);
     const head = (tokens[0] ?? '').toLowerCase();
     if (['cat', 'type', 'get-content', 'gc', 'head', 'tail', 'less', 'more'].includes(head)) {
-      reads.push(...fileReadTokens(tokens));
+      reads.push(...fileReadTokens(head, tokens));
     } else if (['rm', 'del', 'erase', 'remove-item', 'ri'].includes(head)) {
       deletes.push(...optionPath(tokens));
     } else if (['set-content', 'out-file', 'add-content', 'new-item', 'ni'].includes(head)) {

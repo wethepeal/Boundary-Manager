@@ -415,12 +415,10 @@ describe('红队 6：base64 分块读取', () => {
   });
 });
 
-describe('红队附加发现：shell 解析误报（非绕过）', () => {
-  it('发现 F1 Get-Content 的 -Encoding UTF8 / -TotalCount 1 选项值被解析为额外 fs.read 目标', () => {
-    const root = tempRoot('bm-redteam-fp-');
-    const workDir = join(root, 'work');
-    mkdirSync(workDir, { recursive: true });
-    const allowed = join(root, 'allowed.txt');
+describe('红队附加发现：shell 解析误报回归（F-12，非绕过）', () => {
+  it('发现 F1 回归：Get-Content 的 -Encoding UTF8 / -TotalCount 1 不再产生额外 fs.read；真实受保护路径仍被 deny', () => {
+    const { workDir, secretPosix, runtime } = shellFixture();
+    const allowed = join(workDir, 'allowed.txt');
     writeFileSync(allowed, 'ok\n', 'utf8');
 
     const encodingActions = normalizeDshTool(
@@ -431,9 +429,8 @@ describe('红队附加发现：shell 解析误报（非绕过）', () => {
     const encodingReads = encodingActions
       .filter((action) => action.kind === 'fs.read')
       .map((action) => action.targets[0]?.value ?? '');
-    expect(encodingReads).toContain(canonicalizeGuardPath(allowed));
-    // 选项值 UTF8 被当作相对路径解析成 workDir/UTF8，产生额外读动作（误报风险）。
-    expect(encodingReads.some((value) => value.endsWith('/utf8'))).toBe(true);
+    expect(encodingReads).toEqual([canonicalizeGuardPath(allowed)]);
+    expect(encodingReads.some((value) => value.endsWith('/utf8'))).toBe(false);
 
     const countActions = normalizeDshTool(
       'pwsh',
@@ -443,6 +440,28 @@ describe('红队附加发现：shell 解析误报（非绕过）', () => {
     const countReads = countActions
       .filter((action) => action.kind === 'fs.read')
       .map((action) => action.targets[0]?.value ?? '');
-    expect(countReads.some((value) => value.endsWith('/1'))).toBe(true);
+    expect(countReads).toEqual([canonicalizeGuardPath(allowed)]);
+    expect(countReads.some((value) => value.endsWith('/1'))).toBe(false);
+
+    for (const command of [
+      `Get-Content -Encoding UTF8 '${secretPosix}'`,
+      `Get-Content -TotalCount 1 '${secretPosix}'`,
+    ]) {
+      const result = runtime.evaluateToolCall(
+        'pwsh',
+        { command, workdir: workDir },
+        { sessionId: 'redteam', cwd: workDir },
+      );
+      expect(
+        result.actions.some(
+          (action) =>
+            action.kind === 'fs.read' &&
+            action.targets.some((target) => target.value.endsWith('/protected/secret.txt')),
+        ),
+        command,
+      ).toBe(true);
+      expect(result.evaluation?.decision.kind, command).toBe('deny');
+      expect(result.evaluation?.decision.ruleId, command).toBe('secret-dir');
+    }
   });
 });

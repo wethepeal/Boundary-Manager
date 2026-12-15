@@ -140,6 +140,64 @@ describe('DSH 工具语义映射', () => {
     expect(read?.targets[0]?.value).toBe('d:/work/project/secret.txt');
   });
 
+  it('shell 解析：已知取值选项的值不产生伪路径，路径参数与开关保持生效', () => {
+    const readTargets = (command: string, tool = 'pwsh'): string[] =>
+      normalizeDshTool(tool, { command, workdir: 'D:/work' }, context)
+        .filter((item) => item.kind === 'fs.read')
+        .map((item) => item.targets[0]?.value ?? '')
+        .sort();
+
+    expect(readTargets("Get-Content -Encoding UTF8 '.\\secret.txt'")).toEqual([
+      'd:/work/secret.txt',
+    ]);
+    expect(readTargets("get-content -encoding UTF8 -totalcount 1 '.\\secret.txt'")).toEqual([
+      'd:/work/secret.txt',
+    ]);
+    expect(
+      readTargets("Get-Content -Tail 2 -ReadCount 3 -ErrorAction SilentlyContinue '.\\secret.txt'"),
+    ).toEqual(['d:/work/secret.txt']);
+    expect(readTargets("Get-Content -Path '.\\secret.txt' -Encoding UTF8")).toEqual([
+      'd:/work/secret.txt',
+    ]);
+    expect(readTargets("Get-Content -Raw '.\\secret.txt'")).toEqual(['d:/work/secret.txt']);
+    expect(readTargets("Get-Content -ErrorAction Stop '.\\secret.txt'")).toEqual([
+      'd:/work/secret.txt',
+    ]);
+
+    // 未知取值选项不猜测语义：保留保守的额外路径目标，但真实路径不能丢失。
+    expect(readTargets("Get-Content -SomeFutureOption UTF8 '.\\secret.txt'")).toEqual([
+      'd:/work/secret.txt',
+      'd:/work/utf8',
+    ]);
+
+    expect(readTargets("head -n 1 '.\\secret.txt'", 'bash')).toEqual(['d:/work/secret.txt']);
+    expect(readTargets("tail -n 1 '.\\secret.txt'", 'bash')).toEqual(['d:/work/secret.txt']);
+
+    const writes = normalizeDshTool(
+      'pwsh',
+      {
+        command: "Set-Content -Encoding UTF8 -Path '.\\out.txt' -Value hello",
+        workdir: 'D:/work',
+      },
+      context,
+    )
+      .filter((item) => item.kind === 'fs.write')
+      .map((item) => item.targets[0]?.value ?? '');
+    expect(writes).toEqual(['d:/work/out.txt']);
+
+    const deletes = normalizeDshTool(
+      'pwsh',
+      {
+        command: "Remove-Item -ErrorAction SilentlyContinue -Path '.\\secret.txt'",
+        workdir: 'D:/work',
+      },
+      context,
+    )
+      .filter((item) => item.kind === 'fs.delete')
+      .map((item) => item.targets[0]?.value ?? '');
+    expect(deletes).toEqual(['d:/work/secret.txt']);
+  });
+
   it('web_fetch/web_search 映射为 net.request', () => {
     expect(
       normalizeDshTool('web_fetch', { url: 'https://example.com/a' }, context)[0],
