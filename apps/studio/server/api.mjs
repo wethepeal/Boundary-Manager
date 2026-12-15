@@ -424,6 +424,62 @@ function writeConfig(configPath, config) {
   writeFileSync(configPath, stringifyBoundaryConfig(config), 'utf8');
 }
 
+async function syncNetSectionToDaemon(config, dataDir) {
+  if (typeof config !== 'object' || config === null || config.net === undefined) {
+    return { status: 'skipped', message: '配置中没有 net 段，无需同步到 bmd。' };
+  }
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    return {
+      status: 'unavailable',
+      message: '网络配置已保存，但守护进程未运行，未同步到 bmd。启动 bmd 后请重新保存网络配置。',
+    };
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${runtime.port}/v1/net/config`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${runtime.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ config: config.net, preserveCanaries: true }),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const payload = await response.json();
+        const issueText =
+          Array.isArray(payload?.issues) && payload.issues.length > 0
+            ? payload.issues
+                .map((issue) => `${issue.path ?? 'net'} ${issue.message ?? ''}`.trim())
+                .join('；')
+            : '';
+        detail =
+          typeof payload?.error?.message === 'string' && payload.error.message !== ''
+            ? payload.error.message
+            : issueText;
+      } catch {
+        // 保留 HTTP 状态码提示即可。
+      }
+      return {
+        status: 'failed',
+        message: `网络配置已保存，但同步到 bmd 失败（HTTP ${response.status}）${
+          detail === '' ? '。' : `：${detail}`
+        }`,
+      };
+    }
+    return { status: 'synced', message: '网络配置已同步到运行中的 bmd。' };
+  } catch (error) {
+    return {
+      status: 'failed',
+      message: `网络配置已保存，但无法连接 bmd：${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
 async function probeDaemon(dataDir) {
   const runtime = readRuntime(dataDir);
   if (runtime === undefined) {
@@ -816,7 +872,8 @@ export function createStudioApi(options) {
           throw new HttpError(400, 'BM_INVALID_REQUEST', '请求体需要 { config }');
         }
         writeConfig(configPath, body.config);
-        sendJson(res, 200, { config: body.config, path: configPath });
+        const netSync = await syncNetSectionToDaemon(body.config, dataDir);
+        sendJson(res, 200, { config: body.config, path: configPath, netSync });
         return true;
       }
 

@@ -8,6 +8,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { loadBoundaryConfigFile, type BoundaryConfig } from '@boundary-manager/adapter-dsh';
+import { writeRuntime } from '@boundary-manager/daemon';
 import {
   createStudioApi,
   createStudioAuth,
@@ -15,6 +17,7 @@ import {
   directoryAncestors,
   parseDirectoryLookup,
 } from '../server/api.mjs';
+import { configWithNetEnabled } from '../src/shared/api';
 
 const roots: string[] = [];
 const servers: Server[] = [];
@@ -128,6 +131,90 @@ async function login(studio: StudioHandle): Promise<LoginResult> {
   const raw = response.headers['set-cookie'];
   const setCookie = Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? '');
   return { response, cookie: setCookie.split(';')[0] ?? '', setCookie };
+}
+
+interface FakeNetDaemon {
+  readonly port: number;
+  readonly token: string;
+  readonly requests: readonly {
+    readonly method?: string;
+    readonly url?: string;
+    readonly authorization?: string;
+    readonly body: unknown;
+  }[];
+}
+
+async function startFakeNetDaemon(
+  options: { readonly status?: number } = {},
+): Promise<FakeNetDaemon> {
+  const requests: Array<{
+    method?: string;
+    url?: string;
+    authorization?: string;
+    body: unknown;
+  }> = [];
+  const token = 'fake-daemon-token';
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      const text = Buffer.concat(chunks).toString('utf8');
+      let body: unknown;
+      try {
+        body = text === '' ? undefined : JSON.parse(text);
+      } catch {
+        body = text;
+      }
+      requests.push({
+        method: req.method,
+        url: req.url,
+        authorization: req.headers.authorization,
+        body,
+      });
+      const status = options.status ?? 200;
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify(
+          status >= 400
+            ? { error: { code: 'BM_NET_MOCK', message: 'mock daemon rejected' } }
+            : {
+                config: (body as { config?: unknown } | undefined)?.config ?? {},
+                adminEvent: { id: 'mock-admin' },
+              },
+        ),
+      );
+    });
+  });
+  servers.push(server);
+  await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
+  const address = server.address();
+  const port = typeof address === 'object' && address !== null ? address.port : 0;
+  return { port, token, requests };
+}
+
+function netBoundaryConfig(netEnabled = true): BoundaryConfig {
+  return {
+    version: 1,
+    profile: 'p2-net',
+    target: 'dsh',
+    guard: {
+      defaults: { unmatched: 'allow', degradedMode: 'allow' },
+      rules: [],
+      execAllowlist: [],
+    },
+    net: {
+      mode: 'blacklist',
+      rules: [{ id: 'net-evil', pattern: 'evil.example', mode: 'black', kind: 'host' }],
+    },
+    features: {
+      guard: true,
+      net: netEnabled,
+      app: false,
+      vault: false,
+      twoFactor: false,
+      scan: false,
+    },
+  };
 }
 
 function errorCode(body: string): string | undefined {
@@ -398,5 +485,113 @@ describe('AC-G-9 路径直达', () => {
     const response = await httpCall(`${studio.baseUrl}/api/fs/resolve?path=%2F`);
     expect(response.status).toBe(401);
     expect(errorCode(response.body)).toBe('BM_UNAUTHORIZED');
+  });
+});
+
+describe('P-2 网络配置保存与 daemon 同步', () => {
+  it('保存含 net 的配置后 features.net=true，并 best-effort 同步到运行中的 bmd', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon();
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const desired = configWithNetEnabled(netBoundaryConfig(false), {
+      mode: 'blacklist',
+      rules: [{ id: 'net-evil', pattern: 'evil.example', mode: 'black', kind: 'host' }],
+    });
+    expect(desired.features?.net).toBe(true);
+
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: desired },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.config.features.net).toBe(true);
+    expect(body.netSync).toMatchObject({ status: 'synced' });
+    expect(body.netSync.message).toContain('同步');
+    expect(fake.requests).toHaveLength(1);
+    expect(fake.requests[0]).toMatchObject({
+      method: 'PUT',
+      url: '/v1/net/config',
+      authorization: `Bearer ${fake.token}`,
+    });
+    expect(fake.requests[0]?.body).toEqual({
+      config: desired.net,
+      preserveCanaries: true,
+    });
+
+    const saved = loadBoundaryConfigFile(studio.configPath);
+    expect(saved.features?.net).toBe(true);
+    expect(saved.net).toEqual(desired.net);
+  });
+
+  it('daemon 未运行时仍保存配置，但返回可见的未同步提示', async () => {
+    const studio = await startStudio();
+    const { cookie } = await login(studio);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: netBoundaryConfig() },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.netSync).toMatchObject({ status: 'unavailable' });
+    expect(body.netSync.message).toContain('守护进程未运行');
+    expect(existsSync(studio.configPath)).toBe(true);
+  });
+
+  it('bmd 同步失败时配置文件仍保存，错误详情可见', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon({ status: 500 });
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: netBoundaryConfig() },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.netSync).toMatchObject({ status: 'failed' });
+    expect(body.netSync.message).toContain('HTTP 500');
+    expect(body.netSync.message).toContain('mock daemon rejected');
+    expect(existsSync(studio.configPath)).toBe(true);
+  });
+
+  it('配置没有 net 段时不同步 bmd', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon();
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const noNet = netBoundaryConfig();
+    delete (noNet as { net?: unknown }).net;
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: noNet },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.netSync).toMatchObject({ status: 'skipped' });
+    expect(fake.requests).toHaveLength(0);
   });
 });

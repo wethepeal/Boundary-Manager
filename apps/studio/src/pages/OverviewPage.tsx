@@ -26,9 +26,9 @@ const FEATURE_CARDS: readonly FeatureCardModel[] = [
     id: 'net',
     title: '网络与浏览器',
     description: '域名名单、支付动作与异常外发检测。CDP 未启用时降级为参数级判定并在界面明示。',
-    stage: 'M3 · 后续里程碑',
-    dependencies: '守卫目录 · bmd',
-    available: false,
+    stage: 'M3 · 已实现',
+    dependencies: '策略快照 · bmd',
+    available: true,
   },
   {
     id: 'app',
@@ -98,34 +98,45 @@ export function OverviewPage({
   const [savingFeature, setSavingFeature] = useState(false);
   const [featureError, setFeatureError] = useState<string | null>(null);
   const guardEnabled = config.features?.guard !== false;
+  const netEnabled = config.features?.net === true;
   const rules = config.guard.rules ?? [];
   const allowlist = config.guard.execAllowlist ?? [];
   const shellEntries = allowlist.filter((entry) => entry.isShell === true);
 
-  const toggleGuard = useCallback(async () => {
-    setSavingFeature(true);
-    setFeatureError(null);
-    try {
-      const next: BoundaryConfig = {
-        ...config,
-        features: { ...(config.features ?? {}), guard: !guardEnabled },
-      };
-      const response = await saveConfig(next);
-      onConfigChange(response.config);
-    } catch (error) {
-      setFeatureError(
-        error instanceof StudioApiError
-          ? error.issues.length > 0
-            ? `${error.message}：${error.issues.map((issue) => `${issue.path} ${issue.message}`).join('；')}`
-            : error.message
-          : error instanceof Error
-            ? error.message
-            : String(error),
-      );
-    } finally {
-      setSavingFeature(false);
-    }
-  }, [config, guardEnabled, onConfigChange]);
+  const toggleFeature = useCallback(
+    async (id: 'guard' | 'net') => {
+      setSavingFeature(true);
+      setFeatureError(null);
+      try {
+        const enabled = id === 'guard' ? guardEnabled : netEnabled;
+        const next: BoundaryConfig = {
+          ...config,
+          features: { ...(config.features ?? {}), [id]: !enabled },
+        };
+        const response = await saveConfig(next);
+        onConfigChange(response.config);
+        if (
+          response.netSync !== undefined &&
+          (response.netSync.status === 'failed' || response.netSync.status === 'unavailable')
+        ) {
+          setFeatureError(response.netSync.message);
+        }
+      } catch (error) {
+        setFeatureError(
+          error instanceof StudioApiError
+            ? error.issues.length > 0
+              ? `${error.message}：${error.issues.map((issue) => `${issue.path} ${issue.message}`).join('；')}`
+              : error.message
+            : error instanceof Error
+              ? error.message
+              : String(error),
+        );
+      } finally {
+        setSavingFeature(false);
+      }
+    },
+    [config, guardEnabled, netEnabled, onConfigChange],
+  );
 
   return (
     <div>
@@ -270,7 +281,8 @@ export function OverviewPage({
         <div className="bm-feature-grid">
           {FEATURE_CARDS.map((feature) => {
             const isGuard = feature.id === 'guard';
-            const checked = isGuard ? guardEnabled : false;
+            const isNet = feature.id === 'net';
+            const checked = isGuard ? guardEnabled : isNet ? netEnabled : false;
             return (
               <article
                 className={`bm-feature-card${feature.available ? ' bm-feature-card--wide' : ''}`}
@@ -289,7 +301,8 @@ export function OverviewPage({
                     aria-label={`${feature.title}开关`}
                     disabled={!feature.available || savingFeature}
                     onClick={() => {
-                      if (isGuard) void toggleGuard();
+                      if (isGuard) void toggleFeature('guard');
+                      else if (isNet) void toggleFeature('net');
                     }}
                   >
                     <span>{checked ? '已启用' : feature.available ? '已停用' : '不可用'}</span>

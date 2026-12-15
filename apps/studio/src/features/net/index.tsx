@@ -9,7 +9,7 @@ import {
   type UrlRuleKind,
   type UrlRuleMode,
 } from '@boundary-manager/net';
-import { StudioApiError, getEnvironment, saveConfig } from '../../shared/api';
+import { StudioApiError, configWithNetEnabled, getEnvironment, saveConfig } from '../../shared/api';
 import { Icon, InlineError, StatusBadge } from '../../shared/ui';
 import type { StudioFeatureDefinition, StudioFeatureProps } from '../../shared/studio-feature';
 import type { BoundaryConfig } from '../../shared/types';
@@ -127,10 +127,16 @@ export function NetFeaturePage({ config, onConfigChange }: StudioFeatureProps) {
         setError(issues.map((issue) => `${issue.path} ${issue.message}`).join('；'));
         return false;
       }
-      const nextConfig: BoundaryConfig = { ...config, net: nextNet } as BoundaryConfig;
+      const nextConfig: BoundaryConfig = configWithNetEnabled(config, nextNet);
       const response = await saveConfig(nextConfig);
       onConfigChange(response.config);
-      setMessage(successMessage);
+      const sync = response.netSync;
+      if (sync !== undefined && (sync.status === 'failed' || sync.status === 'unavailable')) {
+        setMessage(successMessage);
+        setError(sync.message);
+        return true;
+      }
+      setMessage(sync?.status === 'synced' ? `${successMessage}${sync.message}` : successMessage);
       return true;
     } catch (caught) {
       setError(messageOf(caught));
@@ -468,8 +474,9 @@ export function NetFeaturePage({ config, onConfigChange }: StudioFeatureProps) {
             </div>
           </form>
           <p className="bm-field-hint" style={{ marginTop: 'var(--space-3)' }}>
-            规则保存在配置文件 net 段；DSH 插件策略快照的 net 规则编译由适配器契约变更承接，在落地前
-            本页用于配置保存与离线试算，守护进程侧可通过 bm net sync 使用同一份配置。
+            规则保存在配置文件 net 段；保存时会自动启用 features.net 并 best-effort 同步到运行中的
+            bmd。生成插件时 net 规则会并入策略快照，用于 web_fetch / web_search 等参数级通道；bmd
+            未运行或同步失败时会在本页明确提示。
           </p>
         </div>
 

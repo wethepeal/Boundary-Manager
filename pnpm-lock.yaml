@@ -123,6 +123,9 @@ importers:
       '@boundary-manager/guard':
         specifier: workspace:*
         version: link:../../guard
+      '@boundary-manager/net':
+        specifier: workspace:*
+        version: link:../../net
       '@boundary-manager/policy':
         specifier: workspace:*
         version: link:../../policy

@@ -194,6 +194,10 @@ describe('配置 schema 字段级校验（AC-ST-3）', () => {
         rules: [{ path: 'relative/path', level: 99 }],
         execAllowlist: [{ exePath: 'relative.exe' }],
       },
+      net: {
+        mode: 'graylist',
+        rules: [{ pattern: '', kind: 'host' }],
+      },
       features: { net: true },
     };
     const issues = validateBoundaryConfig(invalid);
@@ -202,9 +206,10 @@ describe('配置 schema 字段级校验（AC-ST-3）', () => {
         'guard.rules[0].path',
         'guard.rules[0].level',
         'guard.execAllowlist[0].exePath',
-        'config.features.net',
+        'net.mode',
       ]),
     );
+    expect(issues.map((issue) => issue.path)).not.toContain('config.features.net');
     const root = tempRoot('bm-invalid-');
     await expect(
       generateDshArtifact({

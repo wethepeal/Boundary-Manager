@@ -3,6 +3,7 @@ import {
   type CompiledPolicy,
   type PolicyConfigInput,
 } from '@boundary-manager/policy';
+import { compileNetPolicyRules } from '@boundary-manager/net';
 import {
   canonicalizeGuardPath,
   compileGuardPolicy,
@@ -46,7 +47,7 @@ export function compileBoundaryPolicy(
   });
   const policyInput: PolicyConfigInput = {
     defaults: guard.defaults,
-    rules: guard.rules,
+    rules: [...guard.rules, ...(resolved.features.net ? compileNetPolicyRules(resolved.net) : [])],
   };
   return {
     resolved,

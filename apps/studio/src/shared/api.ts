@@ -1,3 +1,4 @@
+import type { NetPolicyConfig } from '@boundary-manager/net';
 import type {
   ApiIssue,
   ArtifactSummary,
@@ -31,6 +32,26 @@ export interface ResolvedDirectoryResponse extends DirectoryResponse {
 
 export type DirectoryInputResult =
   { readonly ok: true; readonly path: string } | { readonly ok: false; readonly message: string };
+
+export type NetSyncStatus = 'synced' | 'skipped' | 'unavailable' | 'failed';
+
+export interface NetSyncResult {
+  readonly status: NetSyncStatus;
+  readonly message: string;
+}
+
+export interface SaveConfigResponse extends ConfigResponse {
+  readonly netSync?: NetSyncResult;
+}
+
+/** 保存网络配置时启用 features.net；否则快照不会编译 net 规则。 */
+export function configWithNetEnabled(config: BoundaryConfig, net: NetPolicyConfig): BoundaryConfig {
+  return {
+    ...config,
+    net,
+    features: { ...(config.features ?? {}), net: true },
+  };
+}
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -80,8 +101,8 @@ export function getConfig(): Promise<ConfigResponse> {
   return request<ConfigResponse>('/api/config');
 }
 
-export function saveConfig(config: BoundaryConfig): Promise<ConfigResponse> {
-  return request<ConfigResponse>('/api/config', jsonInit('PUT', { config }));
+export function saveConfig(config: BoundaryConfig): Promise<SaveConfigResponse> {
+  return request<SaveConfigResponse>('/api/config', jsonInit('PUT', { config }));
 }
 
 export function upsertRule(input: {

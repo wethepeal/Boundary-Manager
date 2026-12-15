@@ -1,4 +1,5 @@
 import type { PolicySnapshot } from '@boundary-manager/core';
+import type { NetPolicyConfig } from '@boundary-manager/net';
 import type {
   ExecAllowlistConfigEntry,
   GuardPolicyConfig,
@@ -50,6 +51,7 @@ export interface BoundaryConfig {
   readonly profile?: string;
   readonly target: 'dsh';
   readonly guard: GuardPolicyConfig;
+  readonly net?: NetPolicyConfig;
   readonly artifact?: BoundaryArtifactConfig;
   readonly snapshot?: BoundarySnapshotConfig;
   readonly evidence?: BoundaryEvidenceConfig;
@@ -68,6 +70,7 @@ export interface ResolvedBoundaryConfig {
     readonly rules: readonly GuardRuleConfig[];
     readonly execAllowlist: readonly ExecAllowlistConfigEntry[];
   };
+  readonly net?: NetPolicyConfig;
   readonly artifact: {
     readonly packageVersion: string;
     readonly includeOfflineSnapshot: boolean;
