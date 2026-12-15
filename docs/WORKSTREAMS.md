@@ -220,11 +220,18 @@
 
 ```text
 你是 Boundary Manager 的 W7 会话：硬化与交付（里程碑 M7）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §9、§11 M7、§12。
-可写：scripts/**、tests/e2e/**、tests/redteam/**。其余只读；缺陷回给对应流或在汇报里提契约变更请求。
-目标：安装/卸载/自启；bm doctor 完整版；性能优化；红队清单执行并记录；证据包增强（summary 模板、离线审核说明）。
-出口：红队 80% 被拦或明确记录为已知洞；安装→卸载全流程可复现。
-完成标准：npm run verify 全绿；汇报含证据与遗留风险。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-1/F-7/F-10/F-11）→ docs/PROJECT-PLAN.md 的 §9、§11 M7、§12、§13。
+可写：scripts/**、tests/e2e/**、tests/redteam/**。以下为预授权的集成/收口触点（按 P-2/P-3/P-4 模式）：apps/cli/src/commands/doctor.ts（新增）、apps/cli/src/commands/evidence.ts（仅 `--trusted-key` 与 summary/审核说明相关）、apps/cli/src/commands/index.ts（仅末尾追加 doctor/install 等命令注册）、packages/evidence/**（summary 模板、declaration/离线审核说明；不改哈希链与验签语义）、apps/studio/server/api.mjs 与 apps/studio/src/pages/OverviewPage.tsx 或 features 下最小环境检测展示（仅在实现 Studio 环境检测时需要）、packages/app/src/{config.ts,daemon.ts} 及对应测试（仅 F-10 收口）、根 README.md（安装/卸载/doctor/离线审核段落）及 docs/ 下新增交付文档（如 docs/OFFLINE-REVIEW.md、docs/INSTALL.md；不改 PROJECT-PLAN/PROGRESS/WORKSTREAMS/AGENTS，台账由 lead 维护）。其余只读；超出范围写契约变更请求。
+目标：
+1) 安装/卸载/自启：一键安装/卸载脚本（放 scripts/，或提供 bm install/uninstall 命令）；把生成 bundle 装进真实 DSH profile 并可卸载回滚；自启按 v1 Windows 实现；Windows 实测并给出可复现命令与期望输出（重复安装、损坏/回滚场景有保护）。
+2) `bm doctor` 完整版（能力探测）：Node/.NET/PowerShell、DPAPI、bmd 运行状态与端口、DSH 版本（0.3.0-rc.1）与能力位（审批/取消 hook、MCP、会话中断）、配置/策略快照、审计链健康、vault KEK/2FA、scan 可用性等；能力缺失明确报错而非静默降级；支持 `--json` 与中文人读输出。
+3) 性能与稳定性：按计划书 §12 口径实测并记录（策略 p95<5ms、端到端附加 p95<15ms、daemon 常驻内存<150MB、启动<1.5s）；可补 bench/脚本证据，不要虚报。
+4) 红队清单执行并记录：符号链接绕过、`..` 与 UNC、大小写、8.3 短名、shell 读禁区、base64 分块读取、伪装域名、重定向链、`@` in URL、环境变量外带、`git commit` 含密钥、`.env` 改名、编码后的支付表单、披着合法签名的重打包程序；逐项写「结果（拦住/仅审计/已知洞）、复现命令、证据、对应责任流」；出口为 80% 被拦或明确记录为已知洞，未实测不能写“已拦”。
+5) 证据包增强：summary 模板顶部写「能证明 / 不能证明」与软约束口径、declaration 空洞检查、离线审核说明；**F-1**：给 `bm evidence verify` 增加 `--trusted-key`（用 evidence 包现有 trustedPublicKeyPem 能力）并补测试。
+6) **F-7 / F-11 真实 DSH 端到端**：在真实 DSH 0.3.0-rc.1 中安装生成的 bundle，验证 tools/pre-execute 拦截、会话中断、MCP 工具（含 bm.secret.*）与 2FA 流程；安装前备份 profile 配置、验后卸载/恢复并记录回滚命令与证据（不要把 live profile 留在 shield 启用状态，除非用户明确要求）；若被环境阻塞，写明 blocked 与已做的替代验证。
+7) **F-10 收口**：全新数据目录且 features.app=false 且未经同步时，bmd 不应默认后台采样（或让 Studio 文案与验收口径一致）；补测试。不改 W4 既有匹配/终止语义。
+出口：红队 80% 被拦或明确记录为已知洞；安装→卸载全流程可复现；`bm doctor` 能力探测可用；F-1/F-7/F-10/F-11 每项给出「已解决/已实测/仍未验证」；npm run verify 全绿。
+完成标准：npm run verify 全绿（含 Studio typecheck + vite build，如改 Studio）；已 commit（建议 feat(m7): ...）；按 WORKSTREAMS §7 汇报（证据、verify 结果、契约变更请求、遗留风险）；不改 W0 台账（lead 复验后更新）。
 ```
 
 ---
@@ -272,4 +279,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 2026-12-15 | P-2/P-3 验收：M3 通过；W4 启动卡按 P-2/P-3 接法预授权 app 规则接入触点（adapter-dsh 配置/快照编译、Studio 卡片与同步） |
 | 2026-12-15 | M4 验收：W4 通过；W5 启动卡预授权 MCP/配置/Studio 集成触点（含 templates/dsh-bundle MCP 客户端接线、CI 不依赖 DPAPI） |
 | 2026-12-15 | M5 验收：W5 通过（真实 DPAPI/注入/2FA 实测）；W6 启动卡预授权 features.scan 与 Studio API/卡片集成触点 |
+| 2026-12-16 | M6 验收：W6 通过（模拟仓库扫描/脱敏/git 历史/性能实测）；W7 启动卡预授权 doctor/evidence/安装脚本与 F-1/F-7/F-10/F-11 收口触点 |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |

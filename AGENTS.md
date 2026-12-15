@@ -33,7 +33,8 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 - M3 ✅（tag `m3`）：网络与浏览器管理已验收（后置项见 `docs/PROGRESS.md` §3.1）。
 - M4 ✅（tag `m4`）：软件禁用已验收；F-10 见 `docs/PROGRESS.md` §3.1。
 - M5 ✅（tag `m5`）：加密库 + 双因素认证已验收（后置项见 `docs/PROGRESS.md` §3.1）。
-- M6 下一棒：W6（项目脱敏扫描）。
+- M6 ✅（tag `m6`）：项目脱敏扫描已验收（后置项见 `docs/PROGRESS.md` §3.1）。
+- M7 最后里程碑下一棒：W7（硬化与交付；含 F-1/F-7/F-10/F-11 收口）。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 

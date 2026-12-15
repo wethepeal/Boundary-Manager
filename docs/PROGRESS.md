@@ -19,7 +19,7 @@
 | M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885` + 依赖声明修复 `dc8b158`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；CI success（`dc8b158`）；tag `m3` |
 | M4 软件禁用 | W4 | ✅ 已验收 | 2026-12-15 | 通过（附 F-10 非阻塞观察项） | commit `af41b0f` + lead 修复 `994f910`；373 tests / 31 files；AC-A-1…5；Windows 真机 `app sample` 352 进程/10.6ms、`app list` 626 应用；Studio 软件禁用页渲染正常；本地 verify 连续 2 次全绿 |
 | M5 加密库 + 2FA | W5 | ✅ 已验收 | 2026-12-15 | 通过（真实 DSH 内 MCP/2FA 端到端随 F-7 后置；TOTP 真机流程仅单测） | commit `bb2a457`；431 tests / 39 files；真实 DPAPI + 注入 + 2FA 读 + 租约一次性 + 脱敏 + 无明文落盘 + 换 KEK 拒解实测；CI 结果随推送确认；tag `m5` |
-| M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |
+| M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI 结果随推送确认；tag `m6` |
 | M7 硬化与交付 | W7 | ⬜ 未开始 | — | — | 依赖 M0–M6 |
 
 ---
@@ -35,7 +35,7 @@
 | 软件禁用 | AC-A-1…5 | W4 | ✅（真实杀进程未手工实测） | `packages/app/test/daemon.test.ts`（AC-A-2…5：假进程提供器下的检测/终止/人类不误杀/killFailed/1000 进程开销）；`packages/adapters/dsh/test/app-integration.test.ts`（AC-A-1 插件 pre-execute deny + 后台命中→入队中断→插件取消会话）；真机只读验证：`app sample` 352 进程、`app list` 626 应用（exit 0） |
 | 加密库 | AC-V-1…6 | W5 | ✅ | `packages/vault/test/{service,store,rule-module,totp,twofa}.test.ts`、`packages/crypto/test/crypto.test.ts`、`packages/adapters/dsh/test/vault-integration.test.ts`（AC-V-6）；lead 实测：3 个测试密码文件写入→列表无明文→注入执行哈希一致→打印明文被 `[redacted:secret]`→2FA 批准后 `secret read` 一次成功→同租约复用失败→data 目录无明文→换 KEK 报 `BM_VAULT_KEY_MISMATCH` |
 | 双因素认证 | AC-2-1…5 | W5 | ✅（真机 TOTP 输入流程未手工实测） | `packages/vault/test/twofa.test.ts`、`totp.test.ts`；lead 实测 challenge 创建（TTL 120s）→ `--confirm` 批准 → 一次性 lease → 复用触发 `2fa-lease-reused` 告警审计 |
-| 脱敏扫描 | AC-S-1…6 | W6 | ⬜ | — |
+| 脱敏扫描 | AC-S-1…6 | W6 | ✅ | `packages/scan/test/*`（AC-S-1 样本集、AC-S-2 git 历史、AC-S-3 性能与中断、AC-S-4 报告默认无明文、AC-S-5 白/黑名单、AC-S-6 无网络/LLM 默认关闭）；`apps/cli/test/scan.test.ts`、`apps/studio/test/scan-api.test.ts`、`packages/adapters/dsh/test/scan-integration.test.ts`；lead 模拟仓库实测：5 条命中（含仅存在于历史的 `.env` AWS key，2 个 commit）、3 格式报告 0 明文、退出码与白名单、10 万行 161ms |
 | 审计 | AC-AU-1、AC-AU-2 | W1 | ✅ | AC-AU-1：`packages/daemon/test/audit-store.test.ts`（逐位篡改定位）；AC-AU-2：无删除/编辑 API + `host.test.ts` 路由面断言（插件工具面在 M2 继续保证） |
 | 证据包 | AC-EV-1…5 | W1 | ✅（含 M2 联调） | `packages/evidence/test/{bundle,overlap,chain}.test.ts`、`packages/daemon/test/export.test.ts`；`generator.test.ts` 的 AC-EV-1/4 联调；CLI `bm evidence export/verify` |
 | 生成器 | AC-ST-1…4 | W2 | ✅（口径注意 F-8） | `packages/adapters/dsh/test/{generator,adapter}.test.ts`；实测 `bm build` 产物 ZIP 可被标准解压、`bundle/index.js` 可被 Node 加载、产物无密钥明文 |
@@ -55,17 +55,17 @@
 
 | # | 事项 | 建议处理 | 影响 |
 |---|---|---|---|
-| F-1 | `bm evidence verify` 未暴露信任锚：`@boundary-manager/evidence` 已支持 `trustedPublicKeyPem`，但 CLI 没有 `--trusted-key`；默认 verify 只证明「包内自洽」，不能证明「由某台已知设备签发」 | W1 小补丁（加 CLI 参数）或并入 M7 证据包增强 | **后置到 M7** |
+| F-1 | `bm evidence verify` 未暴露信任锚：`@boundary-manager/evidence` 已支持 `trustedPublicKeyPem`，但 CLI 没有 `--trusted-key`；默认 verify 只证明「包内自洽」，不能证明「由某台已知设备签发」 | W1 小补丁（加 CLI 参数）或并入 M7 证据包增强；**W7 收口（已预授权 evidence CLI）** | **后置到 M7** |
 | F-2 | `bm evidence export --session <id>` 的 sessionId 是标签；事件集是时间范围内的连续链段（可能包含其他会话事件），summary 写「目标会话」有误读风险 | 已在 Studio README、API 文案与页面写明（W2） | ✅ 已处理 |
 | F-3 | 策略快照 HMAC 验签密钥如何下发到插件且不进入压缩包 | 插件运行时从本机 daemon 数据目录读取 `device-key.json`，`install.ps1` 检查密钥存在，DETAIL 写明「密钥不随包下发」（W2） | ✅ 已处理（符合计划书 §9.1 信任模型） |
 | F-4 | W1 交回时未 commit/push、未附最终汇报 | 已写入 `WORKSTREAMS.md` §1 要求；W2 已按规定 commit | ✅ 已处理 |
 | F-5 | Studio 缺一次性 token 入口与随机端口 | W8 已完成：随机端口、`/?token=` 换 HttpOnly + SameSite=Strict 签名 cookie、Host/Origin 校验、未认证 `/api/*` 401（AC-L-4） | ✅ 已处理 |
 | F-6 | Studio 缺 `bm studio` 命令与 README 启动命令错误 | W8 已完成：`bm studio` 命令、README 修正为 `npm run dev` / `start-bm.cmd` | ✅ 已处理 |
-| F-7 | 真实 DSH 0.3.0-rc.1 的安装 / 拦截生效 / 会话中断端到端没有留下仓库证据：现有验证是结构校验 + 假 ctx 单测；AC-G-4 的「真实会话中终止本轮」未验证（`cua/operation-prepare` 拒绝不阻止操作这一 DSH 行为已在 DETAIL 写明） | 依赖真实 DSH 环境（会改动当前 profile）：**后置到 M7 总验收**，或由用户手动安装一次补证据 | **后置到 M7（未验证）** |
+| F-7 | 真实 DSH 0.3.0-rc.1 的安装 / 拦截生效 / 会话中断端到端没有留下仓库证据：现有验证是结构校验 + 假 ctx 单测；AC-G-4 的「真实会话中终止本轮」未验证（`cua/operation-prepare` 拒绝不阻止操作这一 DSH 行为已在 DETAIL 写明） | 依赖真实 DSH 环境（会改动当前 profile）：**后置到 M7 总验收**（W7 安装/卸载实测，先备份 profile、验后恢复），或由用户手动安装一次补证据 | **后置到 M7（未验证；指派 W7）** |
 | F-8 | 产物中的守卫规则路径以 `pathParts` 分段存储：不出现完整绝对路径字符串（满足 AC-ST-4 字面口径），但分段仍包含本机目录名 | 对外口径只说「不含密钥素材与未分段的本机绝对路径」，不要称「不含任何本机路径信息」 | 低（方向已记） |
 | F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | **移交 W9（可选，改 index.html 加 favicon）** | 低 |
-| F-10 | `app` 后台监控默认 `monitor=true`：全新数据目录下 bmd 在「功能未启用、未做过配置同步」时也会每 2s 采样（Studio 页却写「features.app=false：bmd 也不会启动进程采样」；沙箱下表现为持续 `spawn EPERM` warn）。经 Studio 保存后会被同步为 `monitor=false`，所以仅初始态不一致 | 由 W4/W7 决定：daemon 初始缺省 `monitor=false`，或启动时按配置功能开关同步，或修正 Studio 文案 | 中/低（隐私预期与文案一致性） |
-| F-11 | 真实 DSH 内 `bm.secret.*` MCP 工具与 2FA 交互的端到端未验证（MCP stdio 桥随产物下发、读取 runtime.json；本机实测停留在 daemon `/mcp` 之外与单元/集成测试层） | 随 F-7 后置 M7 或用户真实安装一次补证 | 低（验证覆盖） |
+| F-10 | `app` 后台监控默认 `monitor=true`：全新数据目录下 bmd 在「功能未启用、未做过配置同步」时也会每 2s 采样（Studio 页却写「features.app=false：bmd 也不会启动进程采样」；沙箱下表现为持续 `spawn EPERM` warn）。经 Studio 保存后会被同步为 `monitor=false`，所以仅初始态不一致 | **W7 收口**：daemon 初始缺省 `monitor=false`，或启动时按配置功能开关同步，或修正 Studio 文案（预授权 `packages/app/src/{config,daemon}.ts` 及测试） | 中/低（隐私预期与文案一致性） |
+| F-11 | 真实 DSH 内 `bm.secret.*` MCP 工具与 2FA 交互的端到端未验证（MCP stdio 桥随产物下发、读取 runtime.json；本机实测停留在 daemon `/mcp` 之外与单元/集成测试层） | 随 F-7 后置 M7 或用户真实安装一次补证（**W7 收口**） | 低（验证覆盖） |
 
 ### 3.2 增量任务（非里程碑补丁）
 
@@ -132,4 +132,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**当前待办**：**W6（M6 脱敏扫描）**，启动卡见 `WORKSTREAMS.md` §6-W6（已预授权功能开关与 Studio API 集成触点）。W9（M2.6 前端打磨）待用户决定时机。
+**当前待办**：**W7（M7 硬化与交付，最后里程碑）**，启动卡见 `WORKSTREAMS.md` §6-W7（已预授权 doctor/evidence/安装脚本与 F-1/F-7/F-10/F-11 收口触点）。W9（M2.6 前端打磨）待用户决定时机（不阻塞 W7）。
