@@ -11,3 +11,5 @@ export const daemonModules: DaemonModule[] = [];
 
 import { netDaemonModule } from '@boundary-manager/net/daemon';
 daemonModules.push(netDaemonModule);
+import { appDaemonModule } from '@boundary-manager/app/daemon';
+daemonModules.push(appDaemonModule);

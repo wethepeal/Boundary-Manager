@@ -13,3 +13,5 @@ import { guardRuleModule } from '@boundary-manager/guard';
 ruleModules.push(guardRuleModule);
 import { netRuleModule } from '@boundary-manager/net';
 ruleModules.push(netRuleModule);
+import { appRuleModule } from '@boundary-manager/app';
+ruleModules.push(appRuleModule);

@@ -10,9 +10,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./daemon": {
+      "types": "./dist/daemon.d.ts",
+      "default": "./dist/daemon.js"
     }
   },
   "dependencies": {
     "@boundary-manager/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@boundary-manager/daemon": "workspace:*",
+    "@boundary-manager/policy": "workspace:*"
   }
 }

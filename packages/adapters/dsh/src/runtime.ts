@@ -6,6 +6,8 @@ import type {
   PolicySnapshot,
 } from '@boundary-manager/core';
 import { canonicalizeGuardPath, guardRuleModule } from '@boundary-manager/guard';
+import { netRuleModule } from '@boundary-manager/net';
+import { appRuleModule } from '@boundary-manager/app';
 import {
   canonicalJson,
   createPolicyEvaluator,
@@ -143,7 +145,7 @@ export class ShieldRuntime {
     }
     try {
       this.evaluator = createPolicyEvaluator(snapshot, this.deviceKeyBytes, {
-        modules: [guardRuleModule],
+        modules: [guardRuleModule, netRuleModule, appRuleModule],
       });
     } catch (error) {
       this.markMissing(

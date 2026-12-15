@@ -14,3 +14,5 @@ import { guardFeature } from './guard/index';
 studioFeatures.push(guardFeature);
 import { netFeature } from './net/index';
 studioFeatures.push(netFeature);
+import { appFeature } from './app/index';
+studioFeatures.push(appFeature);

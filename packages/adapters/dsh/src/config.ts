@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import YAML from 'yaml';
+import { validateAppPolicy } from '@boundary-manager/app';
 import { validateGuardPolicy, type GuardPolicyConfig } from '@boundary-manager/guard';
 import { validateNetPolicy } from '@boundary-manager/net';
 import {
@@ -73,6 +74,9 @@ export function validateBoundaryConfig(input: unknown): BoundaryConfigIssue[] {
 
   if (input.net !== undefined) {
     issues.push(...validateNetPolicy(input.net));
+  }
+  if (input.app !== undefined) {
+    issues.push(...validateAppPolicy(input.app));
   }
 
   if (input.artifact !== undefined) {
@@ -186,7 +190,7 @@ export function validateBoundaryConfig(input: unknown): BoundaryConfigIssue[] {
             message: `${feature} 必须是布尔值`,
           });
         }
-        if (value === true && feature !== 'guard' && feature !== 'net') {
+        if (value === true && feature !== 'guard' && feature !== 'net' && feature !== 'app') {
           issues.push({
             code: 'BM_FEATURE_NOT_IMPLEMENTED',
             path: `config.features.${feature}`,
@@ -289,6 +293,7 @@ export function resolveBoundaryConfig(config: BoundaryConfig): ResolvedBoundaryC
       execAllowlist: guard.execAllowlist ?? [],
     },
     ...(config.net === undefined ? {} : { net: config.net }),
+    ...(config.app === undefined ? {} : { app: config.app }),
     artifact: {
       packageVersion: config.artifact?.packageVersion ?? DSH_DEFAULT_PACKAGE_VERSION,
       includeOfflineSnapshot: config.artifact?.includeOfflineSnapshot !== false,

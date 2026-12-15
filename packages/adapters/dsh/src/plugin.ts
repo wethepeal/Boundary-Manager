@@ -6,6 +6,7 @@ import {
   localBoundaryBaseUrl,
   readBoundaryRuntime,
   resolveBoundaryDataDir,
+  type BoundaryRuntimeInfo,
 } from './local-env.js';
 import { ShieldRuntime, type ShieldToolEvaluation, type ToolCallContext } from './runtime.js';
 
@@ -208,6 +209,42 @@ export function apply(ctx: DshPluginContext, config: PluginConfig = {}): void {
   }
 
   const recent = new WeakMap<object, ShieldToolEvaluation>();
+  const activitySentAt = new Map<string, number>();
+  let lastInterruptSeq = 0;
+  let lastAgentRegistrationAt = 0;
+  let lastDaemonStartedAt: string | undefined;
+
+  /** 软件禁用中断联动：告知 daemon 当前 AI 会话活跃（节流，不阻塞工具热路径）。 */
+  const notifyAppActivity = (sessionId: string | undefined): void => {
+    if (sessionId === undefined || sessionId === '') return;
+    const now = Date.now();
+    if (now - (activitySentAt.get(sessionId) ?? 0) < 500) return;
+    activitySentAt.set(sessionId, now);
+    if (activitySentAt.size > 64) activitySentAt.clear();
+    const info = readBoundaryRuntime(dataDir);
+    if (info === undefined) return;
+    void fetch(`${localBoundaryBaseUrl(info.port)}/v1/app/activity`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${info.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ sessionId }),
+      signal: AbortSignal.timeout(1500),
+    })
+      .then((response) => {
+        try {
+          if (response.body !== null && typeof response.body.cancel === 'function') {
+            void response.body.cancel();
+          }
+        } catch {
+          // ignore
+        }
+      })
+      .catch(() => {
+        // daemon 不可达时忽略；会话窗口仅作降级归因通道
+      });
+  };
 
   const getEvaluation = (exec: ToolExecutionLike, audit: boolean): ShieldToolEvaluation => {
     const cached = recent.get(exec as unknown as object);
@@ -224,6 +261,7 @@ export function apply(ctx: DshPluginContext, config: PluginConfig = {}): void {
     'tools/pre-execute',
     async (exec: ToolExecutionLike, next: () => Promise<unknown>): Promise<unknown> => {
       const evaluated = getEvaluation(exec, true);
+      notifyAppActivity(agentIdOf(exec) ?? 'unknown');
       const evaluation = evaluated.evaluation;
       if (evaluation === undefined) return next();
       const decision = evaluation.decision;
@@ -432,6 +470,99 @@ export function apply(ctx: DshPluginContext, config: PluginConfig = {}): void {
   // 6) daemon 连通性监测 + 离线快照补齐 + spool 重放
   let stopped = false;
   let inFlight: Promise<void> | undefined;
+  const registerAppAgent = async (info: BoundaryRuntimeInfo): Promise<void> => {
+    if (Date.now() - lastAgentRegistrationAt < 5000) return;
+    lastAgentRegistrationAt = Date.now();
+    try {
+      const response = await fetch(`${localBoundaryBaseUrl(info.port)}/v1/app/agent`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${info.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ pid: process.pid }),
+        signal: AbortSignal.timeout(1000),
+      });
+      try {
+        if (response.body !== null && typeof response.body.cancel === 'function') {
+          await response.body.cancel();
+        }
+      } catch {
+        // ignore
+      }
+    } catch {
+      // app 模块未启用或 daemon 不可达：忽略
+    }
+  };
+  const pollAppInterrupts = async (info: BoundaryRuntimeInfo): Promise<void> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        `${localBoundaryBaseUrl(info.port)}/v1/app/interrupts?since=${lastInterruptSeq}`,
+        {
+          headers: { Authorization: `Bearer ${info.token}` },
+          signal: AbortSignal.timeout(1000),
+        },
+      );
+    } catch {
+      return;
+    }
+    if (!response.ok) return;
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return;
+    }
+    if (typeof body !== 'object' || body === null) return;
+    const interrupts = (body as { interrupts?: unknown }).interrupts;
+    if (!Array.isArray(interrupts)) return;
+    const agentsService = ctx.get?.('agents') as
+      { get?: (id: string) => { cancel?: (cause: unknown) => void } | undefined } | undefined;
+    for (const entry of interrupts) {
+      if (typeof entry !== 'object' || entry === null) continue;
+      const item = entry as Record<string, unknown>;
+      const seq = typeof item.seq === 'number' && Number.isFinite(item.seq) ? item.seq : 0;
+      if (seq > lastInterruptSeq) lastInterruptSeq = seq;
+      const sessionIds: string[] = [];
+      if (Array.isArray(item.sessionIds)) {
+        for (const candidate of item.sessionIds) {
+          if (typeof candidate === 'string' && candidate !== '') sessionIds.push(candidate);
+        }
+      }
+      if (
+        typeof item.sessionId === 'string' &&
+        item.sessionId !== '' &&
+        item.sessionId !== 'process-monitor' &&
+        !sessionIds.includes(item.sessionId)
+      ) {
+        sessionIds.push(item.sessionId);
+      }
+      const reason =
+        typeof item.reason === 'string' && item.reason !== ''
+          ? item.reason
+          : 'Boundary Manager 软件禁用命中，请求中断当前会话';
+      if (sessionIds.length === 0) {
+        logWarn(ctx, `[boundary-shield] 后台进程命中软件禁用，但当前没有可中断的会话：${reason}`);
+        continue;
+      }
+      for (const sessionId of sessionIds) {
+        try {
+          const target = agentsService?.get?.(sessionId);
+          if (typeof target?.cancel === 'function') {
+            target.cancel({ kind: 'hook', reason });
+          }
+        } catch (error) {
+          logWarn(
+            ctx,
+            `[boundary-shield] 请求中断会话 ${sessionId} 失败：${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
+      }
+    }
+  };
   const checkDaemon = (): Promise<void> => {
     if (stopped) return Promise.resolve();
     if (inFlight !== undefined) return inFlight;
@@ -452,6 +583,12 @@ export function apply(ctx: DshPluginContext, config: PluginConfig = {}): void {
         }
         runtime.setDegraded(false);
         await reporter.replaySpool();
+        if (info.startedAt !== lastDaemonStartedAt) {
+          lastDaemonStartedAt = info.startedAt;
+          lastInterruptSeq = 0;
+        }
+        await registerAppAgent(info);
+        await pollAppInterrupts(info);
         if (!runtime.isVerified) {
           const snapshotResponse = await fetch(
             `${localBoundaryBaseUrl(info.port)}/v1/policy/snapshot`,

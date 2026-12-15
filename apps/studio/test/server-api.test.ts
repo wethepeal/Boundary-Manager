@@ -17,7 +17,7 @@ import {
   directoryAncestors,
   parseDirectoryLookup,
 } from '../server/api.mjs';
-import { configWithNetEnabled } from '../src/shared/api';
+import { configWithAppEnabled, configWithNetEnabled } from '../src/shared/api';
 
 const roots: string[] = [];
 const servers: Server[] = [];
@@ -593,5 +593,129 @@ describe('P-2 网络配置保存与 daemon 同步', () => {
     const body = JSON.parse(response.body);
     expect(body.netSync).toMatchObject({ status: 'skipped' });
     expect(fake.requests).toHaveLength(0);
+  });
+});
+
+describe('M4 软件禁用配置保存与 daemon 同步', () => {
+  function appBoundaryConfig(appEnabled = false): BoundaryConfig {
+    return {
+      version: 1,
+      profile: 'm4-app',
+      target: 'dsh',
+      guard: {
+        defaults: { unmatched: 'allow', degradedMode: 'allow' },
+        rules: [],
+        execAllowlist: [],
+      },
+      app: {
+        monitor: true,
+        pollIntervalMs: 2000,
+        rules: [{ id: 'app-notepad', matchBy: 'exe', value: 'notepad.exe' }],
+      },
+      features: {
+        guard: true,
+        net: false,
+        app: appEnabled,
+        vault: false,
+        twoFactor: false,
+        scan: false,
+      },
+    };
+  }
+
+  it('保存含 app 的配置后 features.app=true，并 best-effort 同步到运行中的 bmd', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon();
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const desired = configWithAppEnabled(appBoundaryConfig(false), {
+      monitor: true,
+      pollIntervalMs: 2000,
+      rules: [{ id: 'app-notepad', matchBy: 'exe', value: 'notepad.exe' }],
+    });
+    expect(desired.features?.app).toBe(true);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: desired },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.config.features.app).toBe(true);
+    expect(body.appSync).toMatchObject({ status: 'synced' });
+    expect(body.appSync.message).toContain('同步');
+    const request = fake.requests.find((item) => item.url === '/v1/app/config');
+    expect(request).toMatchObject({
+      method: 'PUT',
+      authorization: `Bearer ${fake.token}`,
+    });
+    expect(request?.body).toEqual({ config: desired.app });
+    const saved = loadBoundaryConfigFile(studio.configPath);
+    expect(saved.features?.app).toBe(true);
+    expect(saved.app).toEqual(desired.app);
+  });
+
+  it('daemon 未运行时仍保存配置，但 appSync 返回可见的未同步提示', async () => {
+    const studio = await startStudio();
+    const { cookie } = await login(studio);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: appBoundaryConfig(false) },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.appSync).toMatchObject({ status: 'unavailable' });
+    expect(body.appSync.message).toContain('守护进程未运行');
+    expect(existsSync(studio.configPath)).toBe(true);
+  });
+
+  it('features.app=false 时同步到 bmd 的 app 配置强制 monitor=false（关闭后台采样）', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon();
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const desired = appBoundaryConfig(false);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: desired },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.appSync).toMatchObject({ status: 'synced' });
+    const request = fake.requests.find((item) => item.url === '/v1/app/config');
+    expect(request?.body).toEqual({
+      config: { ...desired.app, monitor: false },
+    });
+  });
+
+  it('新增 app 状态 / 事件 / 清单路由仍受 W8 鉴权保护', async () => {
+    const studio = await startStudio();
+    for (const path of ['/api/app/status', '/api/app/events', '/api/app/inventory']) {
+      const response = await httpCall(`${studio.baseUrl}${path}`);
+      expect(response.status).toBe(401);
+      expect(errorCode(response.body)).toBe('BM_UNAUTHORIZED');
+    }
+    const { cookie } = await login(studio);
+    const unavailable = await httpCall(`${studio.baseUrl}/api/app/status`, {
+      headers: { Cookie: cookie },
+    });
+    expect(unavailable.status).toBe(200);
+    const body = JSON.parse(unavailable.body);
+    expect(body.available).toBe(false);
+    expect(body.reason).toContain('守护进程未运行');
   });
 });

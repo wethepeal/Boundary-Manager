@@ -480,6 +480,98 @@ async function syncNetSectionToDaemon(config, dataDir) {
   }
 }
 
+async function syncAppSectionToDaemon(config, dataDir) {
+  if (typeof config !== 'object' || config === null || config.app === undefined) {
+    return { status: 'skipped', message: '配置中没有 app 段，无需同步到 bmd。' };
+  }
+  // features.app=false 时插件快照不含 app 规则；同时把守护进程的 monitor 关闭，
+  // 避免功能开关关闭后后台仍在终止进程。重新启用时按 app 段原样同步回来。
+  const appEnabled = config.features?.app === true;
+  const appConfig = appEnabled ? config.app : { ...config.app, monitor: false };
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    return {
+      status: 'unavailable',
+      message:
+        '软件禁用配置已保存，但守护进程未运行，未同步到 bmd。启动 bmd 后请重新保存软件禁用配置。',
+    };
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${runtime.port}/v1/app/config`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${runtime.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ config: appConfig }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const payload = await response.json();
+        const issueText =
+          Array.isArray(payload?.issues) && payload.issues.length > 0
+            ? payload.issues
+                .map((issue) => `${issue.path ?? 'app'} ${issue.message ?? ''}`.trim())
+                .join('；')
+            : '';
+        detail =
+          typeof payload?.error?.message === 'string' && payload.error.message !== ''
+            ? payload.error.message
+            : issueText;
+      } catch {
+        // 保留 HTTP 状态码提示即可。
+      }
+      return {
+        status: 'failed',
+        message: `软件禁用配置已保存，但同步到 bmd 失败（HTTP ${response.status}）${
+          detail === '' ? '。' : `：${detail}`
+        }`,
+      };
+    }
+    return { status: 'synced', message: '软件禁用配置已同步到运行中的 bmd。' };
+  } catch (error) {
+    return {
+      status: 'failed',
+      message: `软件禁用配置已保存，但无法连接 bmd：${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
+async function requestDaemonJson(dataDir, method, path, options = {}) {
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    return { available: false, reason: '守护进程未运行' };
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${runtime.port}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${runtime.token}` },
+      signal: AbortSignal.timeout(options.timeoutMs ?? 3000),
+    });
+    let payload;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = undefined;
+    }
+    if (!response.ok) {
+      const detail =
+        typeof payload?.error?.message === 'string' ? `：${payload.error.message}` : '';
+      return { available: false, reason: `bmd 返回 HTTP ${response.status}${detail}` };
+    }
+    return { available: true, body: payload };
+  } catch (error) {
+    return {
+      available: false,
+      reason: `无法连接 bmd：${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
 async function probeDaemon(dataDir) {
   const runtime = readRuntime(dataDir);
   if (runtime === undefined) {
@@ -873,7 +965,60 @@ export function createStudioApi(options) {
         }
         writeConfig(configPath, body.config);
         const netSync = await syncNetSectionToDaemon(body.config, dataDir);
-        sendJson(res, 200, { config: body.config, path: configPath, netSync });
+        const appSync = await syncAppSectionToDaemon(body.config, dataDir);
+        sendJson(res, 200, { config: body.config, path: configPath, netSync, appSync });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/app/status') {
+        const result = await requestDaemonJson(dataDir, 'GET', '/v1/app/status');
+        if (!result.available) {
+          sendJson(res, 200, { available: false, reason: result.reason });
+          return true;
+        }
+        sendJson(res, 200, { available: true, status: result.body });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/app/events') {
+        const raw = Number(url.searchParams.get('limit') ?? '20');
+        const limit = Number.isInteger(raw) && raw > 0 ? Math.min(raw, 200) : 20;
+        const result = await requestDaemonJson(dataDir, 'GET', `/v1/app/events?limit=${limit}`);
+        if (!result.available) {
+          sendJson(res, 200, { available: false, events: [], total: 0, reason: result.reason });
+          return true;
+        }
+        sendJson(res, 200, {
+          available: true,
+          events: Array.isArray(result.body?.events) ? result.body.events : [],
+          total: typeof result.body?.total === 'number' ? result.body.total : 0,
+        });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/app/inventory') {
+        const result = await requestDaemonJson(dataDir, 'GET', '/v1/app/inventory', {
+          timeoutMs: 30_000,
+        });
+        if (!result.available) {
+          sendJson(res, 200, {
+            available: false,
+            apps: [],
+            sources: [],
+            durationMs: 0,
+            platform: process.platform,
+            reason: result.reason,
+          });
+          return true;
+        }
+        sendJson(res, 200, {
+          available: true,
+          apps: Array.isArray(result.body?.apps) ? result.body.apps : [],
+          sources: Array.isArray(result.body?.sources) ? result.body.sources : [],
+          durationMs: typeof result.body?.durationMs === 'number' ? result.body.durationMs : 0,
+          platform:
+            typeof result.body?.platform === 'string' ? result.body.platform : process.platform,
+        });
         return true;
       }
 

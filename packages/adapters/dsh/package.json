@@ -15,6 +15,7 @@
   "dependencies": {
     "@boundary-manager/core": "workspace:*",
     "@boundary-manager/adapter-sdk": "workspace:*",
+    "@boundary-manager/app": "workspace:*",
     "@boundary-manager/guard": "workspace:*",
     "@boundary-manager/net": "workspace:*",
     "@boundary-manager/policy": "workspace:*",

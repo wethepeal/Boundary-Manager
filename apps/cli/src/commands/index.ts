@@ -22,3 +22,5 @@ import { studioCommand } from './studio.js';
 commands.push(studioCommand);
 import { netCommand } from './net.js';
 commands.push(netCommand);
+import { appCommand } from './app.js';
+commands.push(appCommand);

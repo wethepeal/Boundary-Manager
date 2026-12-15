@@ -1,4 +1,5 @@
 import type { NetPolicyConfig } from '@boundary-manager/net';
+import type { AppPolicyConfig } from '@boundary-manager/app';
 import type {
   ApiIssue,
   ArtifactSummary,
@@ -40,8 +41,16 @@ export interface NetSyncResult {
   readonly message: string;
 }
 
+export type AppSyncStatus = 'synced' | 'skipped' | 'unavailable' | 'failed';
+
+export interface AppSyncResult {
+  readonly status: AppSyncStatus;
+  readonly message: string;
+}
+
 export interface SaveConfigResponse extends ConfigResponse {
   readonly netSync?: NetSyncResult;
+  readonly appSync?: AppSyncResult;
 }
 
 /** 保存网络配置时启用 features.net；否则快照不会编译 net 规则。 */
@@ -51,6 +60,121 @@ export function configWithNetEnabled(config: BoundaryConfig, net: NetPolicyConfi
     net,
     features: { ...(config.features ?? {}), net: true },
   };
+}
+
+/** 保存软件禁用配置时启用 features.app；否则快照不会编译 app 规则。 */
+export function configWithAppEnabled(config: BoundaryConfig, app: AppPolicyConfig): BoundaryConfig {
+  return {
+    ...config,
+    app,
+    features: { ...(config.features ?? {}), app: true },
+  };
+}
+
+export interface AppRuleSummary {
+  readonly id?: string;
+  readonly matchBy?: string;
+  readonly value: string;
+  readonly blockLaunch?: boolean;
+  readonly blockBackground?: boolean;
+  readonly humanLaunch?: string;
+  readonly enabled?: boolean;
+  readonly tags?: readonly string[];
+  readonly note?: string;
+}
+
+export interface AppConfigSummary {
+  readonly monitor?: boolean;
+  readonly pollIntervalMs?: number;
+  readonly sessionWindowMs?: number;
+  readonly rules?: readonly AppRuleSummary[];
+}
+
+export interface AppDaemonStatus {
+  readonly ok: boolean;
+  readonly module: 'app';
+  readonly monitor: {
+    readonly enabled: boolean;
+    readonly running: boolean;
+    readonly sampler: string;
+    readonly baseline: boolean;
+    readonly totalProcesses: number;
+    readonly pollIntervalMs: number;
+    readonly sessionWindowMs: number;
+    readonly lastSampleAt?: string;
+    readonly lastSampleMs: number;
+    readonly lastAnalysisMs: number;
+    readonly cpuEstimatePercent: number | null;
+    readonly samples: number;
+    readonly failures: number;
+    readonly lastError?: string;
+  };
+  readonly rules: {
+    readonly total: number;
+    readonly enabled: number;
+    readonly blockLaunch: number;
+    readonly blockBackground: number;
+  };
+  readonly agents: readonly number[];
+  readonly activeSessions: readonly string[];
+  readonly interrupts: { readonly pending: number; readonly latestSeq: number };
+  readonly humanIgnored: number;
+  readonly events: number;
+  readonly configPath?: string;
+}
+
+export interface AppDaemonStatusEnvelope {
+  readonly available: boolean;
+  readonly status?: AppDaemonStatus;
+  readonly reason?: string;
+}
+
+export interface AppProcessEventSummary {
+  readonly id: string;
+  readonly ts: string;
+  readonly type: string;
+  readonly pid: number;
+  readonly ppid: number;
+  readonly name: string;
+  readonly exe?: string;
+  readonly parentChain: readonly { readonly pid: number; readonly name: string }[];
+  readonly ruleId: string;
+  readonly origin: string;
+  readonly killed: boolean;
+  readonly killFailed: boolean;
+  readonly error?: string;
+}
+
+export interface AppEventsEnvelope {
+  readonly available?: boolean;
+  readonly events: readonly AppProcessEventSummary[];
+  readonly total: number;
+  readonly reason?: string;
+}
+
+export interface AppInventoryApp {
+  readonly id: string;
+  readonly name: string;
+  readonly exe?: string;
+  readonly publisher?: string;
+  readonly version?: string;
+  readonly installLocation?: string;
+  readonly source: string;
+  readonly hash?: string;
+}
+
+export interface AppInventoryEnvelope {
+  readonly available: boolean;
+  readonly apps: readonly AppInventoryApp[];
+  readonly sources: readonly {
+    readonly source: string;
+    readonly ok: boolean;
+    readonly count: number;
+    readonly error?: string;
+  }[];
+  readonly durationMs: number;
+  readonly platform: string;
+  readonly reason?: string;
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -237,4 +361,16 @@ export function exportEvidence(input: {
   readonly protectionMode?: 'soft' | 'hard';
 }): Promise<EvidenceExportResponse> {
   return request<EvidenceExportResponse>('/api/evidence/export', jsonInit('POST', input));
+}
+
+export function getAppStatus(): Promise<AppDaemonStatusEnvelope> {
+  return request<AppDaemonStatusEnvelope>('/api/app/status');
+}
+
+export function getAppEvents(limit = 20): Promise<AppEventsEnvelope> {
+  return request<AppEventsEnvelope>(`/api/app/events?limit=${limit}`);
+}
+
+export function getAppInventory(): Promise<AppInventoryEnvelope> {
+  return request<AppInventoryEnvelope>('/api/app/inventory');
 }

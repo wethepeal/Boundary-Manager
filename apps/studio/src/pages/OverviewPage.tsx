@@ -34,9 +34,9 @@ const FEATURE_CARDS: readonly FeatureCardModel[] = [
     id: 'app',
     title: '软件禁用',
     description: '对禁用软件做进程级采样与拦截，人类自行启动不误杀。',
-    stage: 'M4 · 后续里程碑',
-    dependencies: '守卫目录 · bmd',
-    available: false,
+    stage: 'M4 · 已实现',
+    dependencies: '策略快照 · bmd',
+    available: true,
   },
   {
     id: 'vault',
@@ -99,16 +99,17 @@ export function OverviewPage({
   const [featureError, setFeatureError] = useState<string | null>(null);
   const guardEnabled = config.features?.guard !== false;
   const netEnabled = config.features?.net === true;
+  const appEnabled = config.features?.app === true;
   const rules = config.guard.rules ?? [];
   const allowlist = config.guard.execAllowlist ?? [];
   const shellEntries = allowlist.filter((entry) => entry.isShell === true);
 
   const toggleFeature = useCallback(
-    async (id: 'guard' | 'net') => {
+    async (id: 'guard' | 'net' | 'app') => {
       setSavingFeature(true);
       setFeatureError(null);
       try {
-        const enabled = id === 'guard' ? guardEnabled : netEnabled;
+        const enabled = id === 'guard' ? guardEnabled : id === 'net' ? netEnabled : appEnabled;
         const next: BoundaryConfig = {
           ...config,
           features: { ...(config.features ?? {}), [id]: !enabled },
@@ -120,6 +121,12 @@ export function OverviewPage({
           (response.netSync.status === 'failed' || response.netSync.status === 'unavailable')
         ) {
           setFeatureError(response.netSync.message);
+        }
+        if (
+          response.appSync !== undefined &&
+          (response.appSync.status === 'failed' || response.appSync.status === 'unavailable')
+        ) {
+          setFeatureError(response.appSync.message);
         }
       } catch (error) {
         setFeatureError(
@@ -135,7 +142,7 @@ export function OverviewPage({
         setSavingFeature(false);
       }
     },
-    [config, guardEnabled, netEnabled, onConfigChange],
+    [appEnabled, config, guardEnabled, netEnabled, onConfigChange],
   );
 
   return (
@@ -282,7 +289,14 @@ export function OverviewPage({
           {FEATURE_CARDS.map((feature) => {
             const isGuard = feature.id === 'guard';
             const isNet = feature.id === 'net';
-            const checked = isGuard ? guardEnabled : isNet ? netEnabled : false;
+            const isApp = feature.id === 'app';
+            const checked = isGuard
+              ? guardEnabled
+              : isNet
+                ? netEnabled
+                : isApp
+                  ? appEnabled
+                  : false;
             return (
               <article
                 className={`bm-feature-card${feature.available ? ' bm-feature-card--wide' : ''}`}
@@ -303,6 +317,7 @@ export function OverviewPage({
                     onClick={() => {
                       if (isGuard) void toggleFeature('guard');
                       else if (isNet) void toggleFeature('net');
+                      else if (isApp) void toggleFeature('app');
                     }}
                   >
                     <span>{checked ? '已启用' : feature.available ? '已停用' : '不可用'}</span>

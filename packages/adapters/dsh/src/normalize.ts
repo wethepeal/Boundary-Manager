@@ -237,10 +237,11 @@ function parseShellCommand(
   command: string,
   context: ResolvedContext,
   base: string,
-): { reads: string[]; writes: string[]; deletes: string[] } {
+): { reads: string[]; writes: string[]; deletes: string[]; launches: string[] } {
   const reads: string[] = [];
   const writes: string[] = [];
   const deletes: string[] = [];
+  const launches: string[] = [];
   const segments = command.split(/\r?\n|;|&&|\|\||\|/);
   for (const rawSegment of segments) {
     const segment = rawSegment.trim();
@@ -264,6 +265,37 @@ function parseShellCommand(
       for (let index = 1; index < tokens.length; index += 1) {
         const token = tokens[index] ?? '';
         if (!token.startsWith('-') && pathLike(token)) reads.push(token);
+      }
+    } else if (['start', 'start-process', 'saps', 'sajb'].includes(head)) {
+      // 工具参数级 / 命令文本推断：Start-Process 与 cmd start 的启动目标映射为 app.launch 推断目标。
+      let target: string | undefined;
+      if (head === 'start') {
+        for (let index = 1; index < tokens.length; index += 1) {
+          const token = tokens[index] ?? '';
+          if (token === '' || token.startsWith('-') || token.startsWith('/')) continue;
+          target = token;
+          break;
+        }
+      } else {
+        for (let index = 1; index < tokens.length; index += 1) {
+          const token = tokens[index] ?? '';
+          if (token === '-FilePath' || token === '-Path') {
+            const next = tokens[index + 1];
+            if (next !== undefined && next !== '') target = next;
+            break;
+          }
+        }
+        if (target === undefined) {
+          for (let index = 1; index < tokens.length; index += 1) {
+            const token = tokens[index] ?? '';
+            if (token === '' || token.startsWith('-')) continue;
+            target = token;
+            break;
+          }
+        }
+      }
+      if (target !== undefined && !/^[a-z][a-z0-9+.-]*:\/\//i.test(target)) {
+        launches.push(target);
       }
     }
     const redirect = /(?:^|\s)(>>?)\s*(?:"([^"]+)"|'([^']+)'|([^\s|;&]+))/.exec(segment);
@@ -291,6 +323,9 @@ function parseShellCommand(
     reads: resolveAll(reads),
     writes: resolveAll(writes),
     deletes: resolveAll(deletes),
+    launches: launches.map((value) =>
+      pathLike(value) && /[\\/]/.test(value) ? pathTarget(value, context, base).value : value,
+    ),
   };
 }
 
@@ -331,6 +366,11 @@ function normalizeShellTool(
   for (const value of parsed.deletes) {
     actions.push(action('fs.delete', [{ type: 'path', value }], 'inferred', tool, args, context));
   }
+  for (const value of parsed.launches) {
+    actions.push(
+      action('app.launch', [{ type: 'process', value }], 'inferred', tool, args, context),
+    );
+  }
   return actions;
 }
 
@@ -360,6 +400,20 @@ function normalizeWeb(tool: string, args: unknown, context: ResolvedContext): No
 
 function normalizeCua(tool: string, args: unknown, context: ResolvedContext): NormalizedAction[] {
   if (!isRecord(args)) return [];
+  if (tool === 'computer_apps') {
+    const name = typeof args.action === 'string' ? args.action : '';
+    const query = stringField(args, ['query', 'name', 'app']);
+    if (name === 'launch') {
+      const target = query ?? 'unknown-app';
+      return [
+        action('app.launch', [{ type: 'process', value: target }], 'exact', tool, args, context),
+      ];
+    }
+    const target = query ?? (typeof args.pid === 'number' ? `pid:${args.pid}` : 'desktop');
+    return [
+      action('app.attach', [{ type: 'process', value: target }], 'exact', tool, args, context),
+    ];
+  }
   if (tool === 'cua_run_code' || tool === 'run_code') {
     const code = typeof args.code === 'string' ? args.code : '';
     if (code === '') return [];
@@ -488,6 +542,8 @@ export function normalizeDshTool(
     case 'cua':
     case 'cua_run_code':
     case 'run_code':
+      return normalizeCua(tool, args, context);
+    case 'computer_apps':
       return normalizeCua(tool, args, context);
     case 'bm.secret.read':
     case 'bm_secret_read': {

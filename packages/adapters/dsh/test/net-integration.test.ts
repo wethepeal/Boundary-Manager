@@ -63,11 +63,11 @@ describe('P-2 网络规则接入 adapter-dsh', () => {
       expect(issues).toContainEqual(issue);
     }
 
-    const appIssues = validateBoundaryConfig({
+    const notImplementedIssues = validateBoundaryConfig({
       ...valid,
-      features: { ...valid.features, app: true },
+      features: { ...valid.features, vault: true },
     });
-    expect(appIssues.map((issue) => issue.path)).toContain('config.features.app');
+    expect(notImplementedIssues.map((issue) => issue.path)).toContain('config.features.vault');
   });
 
   it('features.net=true 时编译出 net 规则，并与 guard 规则共存', () => {
