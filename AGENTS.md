@@ -27,9 +27,10 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 - M1 ✅（tag `m1`）：策略内核 + 审计链 + daemon 宿主 + 证据包；验收遗留见 `docs/PROGRESS.md` §3.1。
 - M2 ✅（tag `m2`）：生成器 + DSH 适配 + 守卫目录；遗留见 `docs/PROGRESS.md` §3.1（重点是 F-5 Studio 鉴权、F-7 真实 DSH 端到端未验证）。
 - M2.5 ✅（tag `m2.5`）：本地启动器与隔离开发环境（`npm run dev` / `start-bm.cmd` / `bm studio` + Studio token 鉴权）。
-- 补丁任务 P-1（W2）：守卫目录页路径直达输入框（见 `docs/PROGRESS.md` §3.2 / AC-G-9）。
+- 补丁 P-1（W2）✅ 已验收：守卫目录页路径直达输入框（AC-G-9，commit `7f13a9e`）。
+- 补丁 P-2（W2）待开发：把 M3 网络规则接入快照编译与 Studio/daemon（见 `docs/PROGRESS.md` §3.2）；**阻塞 M3 验收与 W4**。
 - M2.6 下一棒（按需）：W9（前端界面打磨，横向可多轮；只改 Studio 表现层，不改功能）。
-- M3 待开：W3（网络与浏览器管理）。
+- M3 ❌ 未通过（包级测试全绿，集成缺口待 P-2 修复）→ 之后下一棒 W4（M4 软件禁用）。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 

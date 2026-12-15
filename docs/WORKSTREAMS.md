@@ -67,7 +67,7 @@
 
 ## 5. 跨流调用规则
 
-1. **只从包名公共入口导入**：`@boundary-manager/<pkg>`；禁止 `@boundary-manager/core/src/...` 之类深路径（`exports` 只开放 `.`）。
+1. **只从包声明的公共入口导入**：`@boundary-manager/<pkg>` 或 package.json `exports` 明确声明的子入口（如 `@boundary-manager/net/daemon`）；禁止 `@boundary-manager/core/src/...` 之类 `src` 内部路径。
 2. **依赖方向（不得反向，不得新增环）**：
 
    ```
@@ -76,7 +76,7 @@
    core ← evidence
    core ← crypto ← vault
    core ← guard / net / app / scan            （功能包之间互不依赖）
-   core ← adapters/sdk ← adapters/dsh ← guard
+   core + policy + guard + net ← adapters/dsh
    policy、evidence、功能包 ← daemon / cli     （反向禁止）
    ```
 
@@ -124,6 +124,7 @@
 出口：AC-G-1/2/4/6/7/8、AC-ST-1…4 全绿；AC-EV-1/4 与 W1 联调；不要实现 M3+ 功能。
 完成标准：npm run verify 全绿；已 commit（建议 feat(m2): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
 后续增量任务：PROGRESS §3.2 的 P-1（守卫目录页路径直达输入框，AC-G-9）由本流负责；若 W9 正在打磨 guard 页，先补功能再让 W9 在其上打磨，不要同一时间改同一文件。
+后续增量任务：PROGRESS §3.2 的 P-2（把 M3 网络规则接入 adapter-dsh 配置/快照编译、Studio Overview/net 页与 Studio→bmd 同步；预授权范围见 P-2 行）由本流负责；`packages/net/**` 只读。
 ```
 
 ### W8

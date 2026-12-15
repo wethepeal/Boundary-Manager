@@ -16,7 +16,7 @@
 | M2 生成器 + DSH 适配 + 守卫目录 | W2 | ✅ 已验收 | 2026-12-15 | 通过（遗留见 §3.1；含 1 项需补的 Studio 安全基线） | commit `26bd056`（W2）+ W0 集成提交；241 tests / 14 files；Studio typecheck + vite build；实测 `bm build` → 解压 → 加载 bundle → Studio 页面操作；tag `m2` |
 | M2.5 本地启动器与隔离开发环境 | W8 | ✅ 已验收 | 2026-12-15 | 通过（AC-L-1 冷启动安装路径未独立实测，见 §3.1） | commit `b236893`；244 tests；实测 `npm run dev`、`start-bm.cmd`、`--rebuild`、token/401/Host/Origin、退出回收；tag `m2.5` |
 | M2.6 前端界面打磨 | W9 | ⬜ 未开始（按需/横向） | — | — | 可多轮；启动卡见 `WORKSTREAMS.md` §6-W9；只改 Studio 表现层，不改功能 |
-| M3 网络与浏览器 | W3 | ⬜ 未开始（下一棒） | — | — | 启动卡见 `WORKSTREAMS.md` §6-W3（先看 §3.1） |
+| M3 网络与浏览器 | W3 | ❌ 验收未通过（集成缺口，见 §3.2 P-2） | 2026-12-15 | 包级 70 测试通过；端到端未接通：快照编译不含 net 规则、`features.net` 被拒、Studio 卡片/同步未接 | commit `def16fc`；证据见 §3.2 P-2 |
 | M4 软件禁用 | W4 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |
@@ -31,7 +31,7 @@
 | AC 组 | 验收项 | 归属 | 状态 | 证据 |
 |---|---|---|---|---|
 | 守卫目录 | AC-G-1…8 | W2 | ✅（AC-G-4 真实 DSH 会话未验证，见 F-7） | `packages/guard/test/guard.test.ts`（28，含 AC-G-2、junction/8.3 边角）；`packages/adapters/dsh/test/adapter.test.ts`（AC-G-1/4/7 钩子）；`generator.test.ts`（AC-G-6/7 联调）；`apps/studio/test/server-api.test.ts`（AC-G-8）；p95=154µs（1000 规则，AC-G-5） |
-| 网络与浏览器 | AC-N-1…6 | W3 | ⬜ | — |
+| 网络与浏览器 | AC-N-1…6 | W3 | 🔍 包级测试全绿；端到端未接通（P-2） | `packages/net/test/{url,rule-module,redirect,detect,cdp,daemon,config}.test.ts`（70）；未覆盖：配置→`compileBoundaryPolicy`→快照→插件 evaluate、Studio 保存→daemon 同步 |
 | 软件禁用 | AC-A-1…5 | W4 | ⬜ | — |
 | 加密库 | AC-V-1…6 | W5 | ⬜ | — |
 | 双因素认证 | AC-2-1…5 | W5 | ⬜ | — |
@@ -41,7 +41,7 @@
 | 生成器 | AC-ST-1…4 | W2 | ✅（口径注意 F-8） | `packages/adapters/dsh/test/{generator,adapter}.test.ts`；实测 `bm build` 产物 ZIP 可被标准解压、`bundle/index.js` 可被 Node 加载、产物无密钥明文 |
 | 启动器 | AC-L-1…6 | W8 | ✅（AC-L-1 安装路径与 Ctrl+C 手工中断未独立实测） | `apps/studio/test/server-api.test.ts`（401/Host/Origin/token 换 cookie）；实测 `npm run dev -- --no-open`、`start-bm.cmd --no-open`、`node scripts/dev.mjs --rebuild`：独立数据目录 `.local/dev-data`、随机/固定端口、一次性 token → cookie、未认证 401、错误 Host 403、无 Origin 的 POST 403、子进程随启动器退出而回收 |
 | 前端界面打磨 | AC-U-1…4 | W9 | ⬜ | — |
-| 路径直达 | AC-G-9 | W2 | ⬜ | — |
+| 路径直达 | AC-G-9 | W2 | ✅ | commit `7f13a9e`；`apps/studio/test/server-api.test.ts`（含 `/api/fs/resolve` 与「新增只读路由仍受 W8 鉴权保护」）、`path-input.test.ts`；`npm run verify` 全绿 |
 
 ---
 
@@ -69,7 +69,8 @@
 
 | # | 任务 | 来源 / 验收 | 归属 | 状态 |
 |---|---|---|---|---|
-| P-1 | 守卫目录页目录树卡片增加「路径直达」输入框：输入绝对路径可直接展开并选中该目录（类似文件资源管理器地址栏），选中后可照常编辑 r/w/e | 用户 2026-12-15 提出；**AC-G-9**；不改变现有功能 | W2 | ⬜ 待开发 |
+| P-1 | 守卫目录页目录树卡片增加「路径直达」输入框：输入绝对路径可直接展开并选中该目录（类似文件资源管理器地址栏），选中后可照常编辑 r/w/e | 用户 2026-12-15 提出；**AC-G-9**；不改变现有功能 | W2 | ✅ 已验收（commit `7f13a9e`；新增受鉴权保护的 `/api/fs/resolve`；未改 W8 鉴权逻辑） |
+| P-2 | **把 M3 网络规则接入既有链路（集成补丁）**：① `adapter-dsh` 配置模型接受 `net` 段与 `features.net=true` 并调用 `validateNetPolicy`；② `compileBoundaryPolicy` 在 net 开启时把 `compileNetPolicyRules(config.net)` 并入快照规则；③ Studio Overview 的 net 卡片改为可用/可切换、net 页保存时启用 `features.net`；④ Studio 保存配置后 best-effort 同步 net 段到运行中的 bmd（`PUT /v1/net/config`），失败要在 UI 可见；⑤ 补「配置→编译→快照→evaluate(web_fetch)」与 Studio 保存联调测试 | 验收发现：`compileBoundaryPolicy` 对含 net 的配置产出 `rules=[]`；`validateBoundaryConfig({features:{net:true}})` 返回 `BM_FEATURE_NOT_IMPLEMENTED`；Studio net 页只写 config.yaml、Overview net 卡片仍是「后续里程碑」 | W2（预授权：`packages/adapters/dsh/**`、`apps/studio/src/pages/OverviewPage.tsx`、`apps/studio/src/features/net/index.tsx` 仅保存/启用/同步相关、`apps/studio/server/api.mjs` 不改鉴权、相关测试；`packages/net/**` 只读） | 🔍 待开发（**阻塞 M3 验收与 W4 开工**） |
 
 ---
 
@@ -127,4 +128,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**当前待办**：P-1（W2 补丁，见 §3.2）→ W9（M2.6 前端界面打磨，按需）→ W3（M3 网络与浏览器）。P-1 与 W9 都会动 `features/guard/index.tsx`，先 P-1 后 W9。
+**当前待办**：**P-2（W2 集成补丁，见 §3.2，阻塞 M3 验收）** → 复验 M3 并打 tag → **W4（M4 软件禁用）**。W9（M2.6 前端打磨）待用户决定时机。
