@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import {
   createServer,
   request as httpRequest,
@@ -6,9 +6,15 @@ import {
   type Server,
 } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createStudioApi, createStudioAuth, createStudioRequestHandler } from '../server/api.mjs';
+import {
+  createStudioApi,
+  createStudioAuth,
+  createStudioRequestHandler,
+  directoryAncestors,
+  parseDirectoryLookup,
+} from '../server/api.mjs';
 
 const roots: string[] = [];
 const servers: Server[] = [];
@@ -276,5 +282,121 @@ describe('Studio 本机 API', () => {
     } finally {
       store.close();
     }
+  });
+});
+
+describe('AC-G-9 路径直达', () => {
+  it('服务端解析：容忍空格、引号、混用分隔符与尾随分隔符，只接受绝对路径', () => {
+    expect(parseDirectoryLookup('  "C:/Users\\wethe/"  ')).toEqual({
+      ok: true,
+      kind: 'windows',
+      path: 'C:\\Users\\wethe',
+    });
+    expect(parseDirectoryLookup("  'C:\\Users\\wethe\\'  ")).toEqual({
+      ok: true,
+      kind: 'windows',
+      path: 'C:\\Users\\wethe',
+    });
+    expect(parseDirectoryLookup(' "\\\\server\\share\\" ')).toEqual({
+      ok: true,
+      kind: 'windows',
+      path: '\\\\server\\share',
+    });
+    expect(parseDirectoryLookup(' /tmp/demo/ ')).toEqual({
+      ok: true,
+      kind: 'posix',
+      path: '/tmp/demo',
+    });
+    expect(parseDirectoryLookup('   ').ok).toBe(false);
+    expect(parseDirectoryLookup('relative/path').ok).toBe(false);
+    expect(parseDirectoryLookup('C:').ok).toBe(false);
+    expect(parseDirectoryLookup('C:\\bad\0path').ok).toBe(false);
+  });
+
+  it('祖先链覆盖盘符根、UNC 根与 POSIX 根', () => {
+    expect(directoryAncestors('C:\\Users\\Name\\Project')).toEqual([
+      'C:\\',
+      'C:\\Users',
+      'C:\\Users\\Name',
+      'C:\\Users\\Name\\Project',
+    ]);
+    expect(directoryAncestors('C:\\')).toEqual(['C:\\']);
+    expect(directoryAncestors('\\\\server\\share\\dir')).toEqual([
+      '\\\\server\\share',
+      '\\\\server\\share\\dir',
+    ]);
+    expect(directoryAncestors('/tmp/demo')).toEqual(['/', '/tmp', '/tmp/demo']);
+    expect(directoryAncestors('/')).toEqual(['/']);
+  });
+
+  it('已存在目录可定位并返回祖先链；非法、不存在、文件与空输入给中文错误且不改配置', async () => {
+    const studio = await startStudio();
+    const { cookie } = await login(studio);
+    const target = join(studio.dataDir, 'path-target', 'alpha', 'beta');
+    mkdirSync(join(target, 'child'), { recursive: true });
+    writeFileSync(join(target, 'note.txt'), 'not a directory', 'utf8');
+    const targetWithSlashes = target.replaceAll('\\', '/');
+    const query = encodeURIComponent(`  "${targetWithSlashes}/"  `);
+    const found = await httpCall(`${studio.baseUrl}/api/fs/resolve?path=${query}`, {
+      headers: { Cookie: cookie },
+    });
+    expect(found.status).toBe(200);
+    const body = JSON.parse(found.body);
+    expect(body.path).toBe(resolve(target));
+    expect(body.entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'child', path: join(resolve(target), 'child') }),
+      ]),
+    );
+    const expectedAncestors: string[] = [];
+    let current = resolve(target);
+    for (;;) {
+      expectedAncestors.unshift(current);
+      const parent = dirname(current);
+      if (parent === current) break;
+      current = parent;
+    }
+    expect(body.ancestors).toEqual(expectedAncestors);
+
+    const filePath = join(studio.dataDir, 'not-a-directory.txt');
+    writeFileSync(filePath, 'x', 'utf8');
+    const notDirectory = await httpCall(
+      `${studio.baseUrl}/api/fs/resolve?path=${encodeURIComponent(filePath)}`,
+      { headers: { Cookie: cookie } },
+    );
+    expect(notDirectory.status).toBe(400);
+    expect(errorCode(notDirectory.body)).toBe('BM_INVALID_PATH');
+    expect(JSON.parse(notDirectory.body).error.message).toContain('不是可读目录');
+
+    const missing = await httpCall(
+      `${studio.baseUrl}/api/fs/resolve?path=${encodeURIComponent(join(studio.dataDir, 'missing'))}`,
+      { headers: { Cookie: cookie } },
+    );
+    expect(missing.status).toBe(400);
+    expect(errorCode(missing.body)).toBe('BM_INVALID_PATH');
+    expect(JSON.parse(missing.body).error.message).toContain('不是可读目录');
+
+    const empty = await httpCall(`${studio.baseUrl}/api/fs/resolve?path=%20%20`, {
+      headers: { Cookie: cookie },
+    });
+    expect(empty.status).toBe(400);
+    expect(errorCode(empty.body)).toBe('BM_INVALID_PATH');
+    expect(JSON.parse(empty.body).error.message).toContain('请输入');
+
+    const relative = await httpCall(`${studio.baseUrl}/api/fs/resolve?path=relative`, {
+      headers: { Cookie: cookie },
+    });
+    expect(relative.status).toBe(400);
+    expect(errorCode(relative.body)).toBe('BM_INVALID_PATH');
+    expect(JSON.parse(relative.body).error.message).toContain('绝对');
+
+    expect(existsSync(studio.configPath)).toBe(false);
+  });
+
+  it('新增只读路由仍受 W8 鉴权保护', async () => {
+    const studio = await startStudio();
+    const response = await httpCall(`${studio.baseUrl}/api/fs/resolve?path=%2F`);
+    expect(response.status).toBe(401);
+    expect(errorCode(response.body)).toBe('BM_UNAUTHORIZED');
   });
 });

@@ -25,6 +25,13 @@ export class StudioApiError extends Error {
   }
 }
 
+export interface ResolvedDirectoryResponse extends DirectoryResponse {
+  readonly ancestors: readonly string[];
+}
+
+export type DirectoryInputResult =
+  { readonly ok: true; readonly path: string } | { readonly ok: false; readonly message: string };
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -123,6 +130,65 @@ export function getRoots(): Promise<RootsResponse> {
 
 export function listDirectory(path: string): Promise<DirectoryResponse> {
   return request<DirectoryResponse>(`/api/fs/list?path=${encodeURIComponent(path)}`);
+}
+
+export function resolveDirectory(path: string): Promise<ResolvedDirectoryResponse> {
+  return request<ResolvedDirectoryResponse>(`/api/fs/resolve?path=${encodeURIComponent(path)}`);
+}
+
+function normalizeWindowsDirectoryPath(value: string): string {
+  const slashes = value.replace(/\//g, '\\');
+  if (slashes.startsWith('\\\\')) {
+    const parts = slashes
+      .slice(2)
+      .split('\\')
+      .filter((part) => part !== '');
+    return `\\\\${parts.join('\\')}`;
+  }
+  const drive = slashes.slice(0, 2);
+  const parts = slashes
+    .slice(2)
+    .split('\\')
+    .filter((part) => part !== '');
+  return parts.length === 0 ? `${drive}\\` : `${drive}\\${parts.join('\\')}`;
+}
+
+function normalizePosixDirectoryPath(value: string): string {
+  const parts = value.split('/').filter((part) => part !== '');
+  return parts.length === 0 ? '/' : `/${parts.join('/')}`;
+}
+
+/**
+ * 浏览器端输入清洗：只处理空格、首尾引号、分隔符与尾随分隔符，不探测文件系统。
+ * 是否存在、是否可读、实际大小写一律交给服务端 `/api/fs/resolve` 判定。
+ */
+export function parseDirectoryInput(raw: string): DirectoryInputResult {
+  let value = raw.trim();
+  while (value.length >= 2) {
+    const first = value[0];
+    const last = value[value.length - 1];
+    if ((first === '"' || first === "'") && last === first) {
+      value = value.slice(1, -1).trim();
+    } else {
+      break;
+    }
+  }
+  if (value === '') {
+    return { ok: false, message: '请输入要定位的目录路径。' };
+  }
+  if (value.includes('\0')) {
+    return { ok: false, message: '路径包含非法字符，请重新输入。' };
+  }
+  if (/^[A-Za-z]:[\\/]/.test(value) || /^\\\\/.test(value) || /^\/\/[^/]/.test(value)) {
+    return { ok: true, path: normalizeWindowsDirectoryPath(value) };
+  }
+  if (value.startsWith('/')) {
+    return { ok: true, path: normalizePosixDirectoryPath(value) };
+  }
+  return {
+    ok: false,
+    message: '只支持绝对目录路径，例如 C:\\Users\\name 或 /path。',
+  };
 }
 
 export function buildArtifact(): Promise<BuildResponse> {

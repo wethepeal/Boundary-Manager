@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   StudioApiError,
   addAllowlist,
@@ -6,9 +14,16 @@ import {
   deleteRule,
   getRoots,
   listDirectory,
+  parseDirectoryInput,
+  resolveDirectory,
   upsertRule,
 } from '../../shared/api';
-import { effectiveRuleForPath, flattenRules, levelLabel } from '../../shared/guard-model';
+import {
+  effectiveRuleForPath,
+  flattenRules,
+  levelLabel,
+  normalizePathKey,
+} from '../../shared/guard-model';
 import { Icon, InlineError, LoadingLine, StatusBadge } from '../../shared/ui';
 import type { StudioFeatureDefinition, StudioFeatureProps } from '../../shared/studio-feature';
 import type { BoundaryConfig } from '../../shared/types';
@@ -54,6 +69,10 @@ export function GuardFeaturePage({
   const [loadingPaths, setLoadingPaths] = useState<ReadonlySet<string>>(new Set());
   const [nodeErrors, setNodeErrors] = useState<ReadonlyMap<string, string>>(new Map());
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [pathInput, setPathInput] = useState('');
+  const [pathBusy, setPathBusy] = useState(false);
+  const [pathError, setPathError] = useState<string | null>(null);
+  const selectedNodeRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [exePath, setExePath] = useState('');
@@ -76,6 +95,11 @@ export function GuardFeaturePage({
   useEffect(() => {
     void loadRoots();
   }, [loadRoots]);
+
+  useEffect(() => {
+    if (selectedPath === null) return;
+    selectedNodeRef.current?.scrollIntoView({ block: 'center' });
+  }, [selectedPath, expanded, childrenByPath]);
 
   const loadChildren = useCallback(async (path: string) => {
     setLoadingPaths((previous) => new Set(previous).add(path));
@@ -156,6 +180,89 @@ export function GuardFeaturePage({
     [busy, onConfigChange],
   );
 
+  const locateDirectory = useCallback(
+    async (input: string) => {
+      if (pathBusy) return;
+      const parsed = parseDirectoryInput(input);
+      if (!parsed.ok) {
+        setPathError(parsed.message);
+        return;
+      }
+      setPathBusy(true);
+      setPathError(null);
+      try {
+        const resolved = await resolveDirectory(parsed.path);
+        const ancestors = resolved.ancestors;
+        if (ancestors.length === 0) {
+          throw new Error('服务端未返回目录层级，无法定位该路径。');
+        }
+        const rootPath = ancestors[0] ?? '';
+        const knownRoot = (roots ?? []).find(
+          (root) => normalizePathKey(root.path) === normalizePathKey(rootPath),
+        );
+        const rootNeedsAdd = knownRoot === undefined;
+        let currentPath = knownRoot?.path ?? rootPath;
+        const loadedEntries = new Map<string, readonly TreeNodeData[]>();
+        const chainPaths = [currentPath];
+
+        for (const expectedPath of ancestors.slice(1)) {
+          const listing = await listDirectory(currentPath);
+          const entries = listing.entries.map((entry) => ({
+            path: entry.path,
+            name: entry.name,
+          }));
+          loadedEntries.set(currentPath, entries);
+          const expectedKey = normalizePathKey(expectedPath);
+          const child = entries.find((entry) => normalizePathKey(entry.path) === expectedKey);
+          if (child === undefined) {
+            throw new Error(`无法在目录树中展开到该目录：${expectedPath}`);
+          }
+          currentPath = child.path;
+          chainPaths.push(currentPath);
+        }
+
+        const targetListing = await listDirectory(currentPath);
+        loadedEntries.set(
+          currentPath,
+          targetListing.entries.map((entry) => ({ path: entry.path, name: entry.name })),
+        );
+
+        setChildrenByPath((previous) => {
+          const next = new Map(previous);
+          for (const [path, entries] of loadedEntries) next.set(path, entries);
+          return next;
+        });
+        setNodeErrors((previous) => {
+          if (previous.size === 0) return previous;
+          const next = new Map(previous);
+          for (const path of chainPaths) next.delete(path);
+          return next;
+        });
+        setExpanded((previous) => {
+          const next = new Set(previous);
+          for (const path of chainPaths) next.add(path);
+          return next;
+        });
+        if (rootNeedsAdd) {
+          setRoots((previous) => {
+            const list = previous ?? [];
+            if (list.some((root) => normalizePathKey(root.path) === normalizePathKey(rootPath))) {
+              return previous;
+            }
+            return [...list, { path: rootPath, name: rootPath }];
+          });
+        }
+        setSelectedPath(currentPath);
+        setPathInput(currentPath);
+      } catch (error) {
+        setPathError(errorMessage(error));
+      } finally {
+        setPathBusy(false);
+      }
+    },
+    [pathBusy, roots],
+  );
+
   const rules = useMemo(() => flattenRules(config), [config]);
   const selectedRule =
     selectedPath === null ? undefined : effectiveRuleForPath(config, selectedPath);
@@ -225,6 +332,7 @@ export function GuardFeaturePage({
       <div className="bm-tree-node" key={node.path} role="treeitem" aria-expanded={isExpanded}>
         <div
           className={`bm-tree-row${isSelected ? ' is-selected' : ''}`}
+          ref={isSelected ? selectedNodeRef : undefined}
           style={{ paddingLeft: `${depth * 14 + 4}px` }}
         >
           <button
@@ -334,6 +442,8 @@ export function GuardFeaturePage({
                 setExpanded(new Set());
                 setNodeErrors(new Map());
                 setSelectedPath(null);
+                setPathInput('');
+                setPathError(null);
                 setLocalError(null);
                 void loadRoots();
                 void refreshEnvironment();
@@ -343,6 +453,55 @@ export function GuardFeaturePage({
               刷新
             </button>
           </div>
+          <form
+            className="bm-inline-form"
+            style={{ marginTop: 0, marginBottom: 'var(--space-3)' }}
+            aria-label="路径直达"
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              void locateDirectory(pathInput);
+            }}
+          >
+            <div className="bm-field">
+              <label htmlFor="bm-guard-directory-path">路径直达</label>
+              <input
+                id="bm-guard-directory-path"
+                className="bm-input"
+                value={pathInput}
+                placeholder="输入或粘贴绝对目录路径，例如 C:\Users\name\project"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={pathBusy}
+                aria-invalid={pathError !== null}
+                aria-describedby="bm-guard-current-path"
+                onChange={(event) => {
+                  setPathInput(event.target.value);
+                  if (pathError !== null) setPathError(null);
+                }}
+              />
+            </div>
+            <button type="submit" className="bm-button bm-button--primary" disabled={pathBusy}>
+              {pathBusy ? '定位中…' : '定位'}
+            </button>
+          </form>
+          {pathBusy ? (
+            <p
+              className="bm-field-hint"
+              role="status"
+              aria-live="polite"
+              style={{ marginTop: 'var(--space-2)' }}
+            >
+              正在定位目录…
+            </p>
+          ) : null}
+          {pathError !== null ? <InlineError>{pathError}</InlineError> : null}
+          <p
+            className="bm-field-hint"
+            id="bm-guard-current-path"
+            style={{ marginTop: 'var(--space-2)' }}
+          >
+            当前路径：{selectedPath ?? '尚未选择目录'}
+          </p>
           {rootsError !== null ? <InlineError>{rootsError}</InlineError> : null}
           {roots === null && rootsError === null ? (
             <LoadingLine>正在读取磁盘卷…</LoadingLine>

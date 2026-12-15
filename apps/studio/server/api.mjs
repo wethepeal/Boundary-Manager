@@ -502,6 +502,107 @@ function listDirectories(rawPath) {
   };
 }
 
+function normalizeWindowsLookupPath(value) {
+  const slashes = value.replace(/\//g, '\\');
+  if (slashes.startsWith('\\\\')) {
+    const parts = slashes
+      .slice(2)
+      .split('\\')
+      .filter((part) => part !== '');
+    return `\\\\${parts.join('\\')}`;
+  }
+  const drive = slashes.slice(0, 2);
+  const parts = slashes
+    .slice(2)
+    .split('\\')
+    .filter((part) => part !== '');
+  return parts.length === 0 ? `${drive}\\` : `${drive}\\${parts.join('\\')}`;
+}
+
+function normalizePosixLookupPath(value) {
+  const parts = value.split('/').filter((part) => part !== '');
+  return parts.length === 0 ? '/' : `/${parts.join('/')}`;
+}
+
+/**
+ * 解析路径直达输入：容忍首尾空格/引号、混用分隔符与尾随分隔符；
+ * 只返回语法上绝对的路径，不访问文件系统，可读性由 listDirectories 判定。
+ */
+export function parseDirectoryLookup(raw) {
+  let value = typeof raw === 'string' ? raw.trim() : '';
+  while (value.length >= 2) {
+    const first = value[0];
+    const last = value[value.length - 1];
+    if ((first === '"' || first === "'") && last === first) {
+      value = value.slice(1, -1).trim();
+    } else {
+      break;
+    }
+  }
+  if (value === '') {
+    return { ok: false, message: '请输入要定位的目录路径。' };
+  }
+  if (value.includes('\0')) {
+    return { ok: false, message: '路径包含非法字符，请重新输入。' };
+  }
+  if (/^[A-Za-z]:[\\/]/.test(value) || /^\\\\/.test(value) || /^\/\/[^/]/.test(value)) {
+    return { ok: true, kind: 'windows', path: normalizeWindowsLookupPath(value) };
+  }
+  if (value.startsWith('/')) {
+    return { ok: true, kind: 'posix', path: normalizePosixLookupPath(value) };
+  }
+  return {
+    ok: false,
+    message: '只支持绝对目录路径，例如 C:\\Users\\name 或 /path。',
+  };
+}
+
+export function directoryAncestors(target) {
+  if (typeof target !== 'string' || target === '') return [];
+  if (/^\\\\/.test(target)) {
+    const parts = target
+      .slice(2)
+      .split('\\')
+      .filter((part) => part !== '');
+    if (parts.length >= 2) {
+      const root = `\\\\${parts[0]}\\${parts[1]}`;
+      const out = [root];
+      let current = root;
+      for (const part of parts.slice(2)) {
+        current = `${current}\\${part}`;
+        out.push(current);
+      }
+      return out;
+    }
+  }
+  const drive = /^([A-Za-z]:)[\\/]/.exec(target);
+  if (drive !== null) {
+    const root = `${drive[1]}\\`;
+    const parts = target
+      .slice(3)
+      .split(/[\\/]/)
+      .filter((part) => part !== '');
+    const out = [root];
+    let current = root;
+    for (const part of parts) {
+      current = current.endsWith('\\') ? `${current}${part}` : `${current}\\${part}`;
+      out.push(current);
+    }
+    return out;
+  }
+  if (target.startsWith('/')) {
+    const parts = target.split('/').filter((part) => part !== '');
+    const out = ['/'];
+    let current = '/';
+    for (const part of parts) {
+      current = current === '/' ? `/${part}` : `${current}/${part}`;
+      out.push(current);
+    }
+    return out;
+  }
+  return [target];
+}
+
 function sameRulePath(a, b) {
   try {
     return normalizeGuardPath(a) === normalizeGuardPath(b);
@@ -791,6 +892,19 @@ export function createStudioApi(options) {
 
       if (method === 'GET' && url.pathname === '/api/fs/roots') {
         sendJson(res, 200, { roots: listRoots() });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/fs/resolve') {
+        const parsed = parseDirectoryLookup(url.searchParams.get('path') ?? '');
+        if (!parsed.ok) {
+          throw new HttpError(400, 'BM_INVALID_PATH', parsed.message);
+        }
+        if (parsed.kind === 'windows' && process.platform !== 'win32') {
+          throw new HttpError(400, 'BM_INVALID_PATH', '当前主机不支持 Windows 目录路径。');
+        }
+        const listing = listDirectories(resolve(parsed.path));
+        sendJson(res, 200, { ...listing, ancestors: directoryAncestors(listing.path) });
         return true;
       }
 
