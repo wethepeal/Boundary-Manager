@@ -31,7 +31,8 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 - 补丁 P-2（W2）✅、P-3（lead）✅：M3 网络规则已接入快照编译与 Studio/daemon；Playwright 浏览器导航映射完成（见 `docs/PROGRESS.md` §3.2）。
 - M2.6 下一棒（按需）：W9（前端界面打磨，横向可多轮；只改 Studio 表现层，不改功能）。
 - M3 ✅（tag `m3`）：网络与浏览器管理已验收（后置项见 `docs/PROGRESS.md` §3.1）。
-- M4 下一棒：W4（软件禁用）。
+- M4 ✅（tag `m4`）：软件禁用已验收；F-10 见 `docs/PROGRESS.md` §3.1。
+- M5 下一棒：W5（加密库 + 双因素认证）。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 

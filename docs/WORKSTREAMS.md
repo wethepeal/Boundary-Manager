@@ -190,13 +190,17 @@
 
 ```text
 你是 Boundary Manager 的 W5 会话：加密库 + 双因素认证（里程碑 M5）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.4、§6.5、§9、§11 M5。
-可写：packages/crypto/**、packages/vault/**、apps/studio/src/features/vault/**、apps/cli/src/commands/secret.ts；追加式：commands/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（仅追加）。
-其余只读。
-目标：KEK（Windows DPAPI）+ DEK + AES-256-GCM + AAD；注入式执行（明文不出守护进程，租约一次性）；MCP 工具面 bm.secret.list/use/read；TOTP challenge/lease（绑定 intentDigest）；`bm secret`；Studio 页。
-出口：AC-V-1…6、AC-2-1…5 全绿。
-不要做：不改 templates（bundle 的 MCP 客户端占位由 W2 在 M2 预留；缺口写契约变更请求）。
-完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN.md 的 §6.4、§6.5、§9、§11 M5、AC-V、AC-2。
+可写：packages/crypto/**、packages/vault/**、apps/studio/src/features/vault/**、apps/cli/src/commands/secret.ts（2FA 相关命令可放 apps/cli/src/commands/twofa.ts）；追加式：apps/cli/src/commands/index.ts、packages/daemon/src/modules.ts、apps/studio/src/features/index.ts、packages/policy/src/rules/index.ts（仅末尾追加，如需要 secret 规则模块）。
+按 P-2/P-3/P-4 模式预授权的集成触点：packages/adapters/dsh/**（types/config 放行 features.vault / features.twoFactor 与相关配置段；如需把 secret/2fa 规则接入快照则改 policy-compile 并补测试；如需插件侧触发 2FA/审批则改 plugin.ts/runtime.ts；MCP 客户端接线可改 generator.ts）、**templates/dsh-bundle/**（把 cordis.patch.yml 里的 MCP 客户端占位替换为指向本机 daemon 的 `boundary-manager` MCP server；如需 stdio 桥脚本可加到 bundle 并在 package.json files 中声明）**、apps/studio/src/pages/OverviewPage.tsx（vault / twoFactor 卡片改为已实现/可切换）、apps/studio/src/shared/api.ts、apps/studio/server/api.mjs（新增 vault/2FA 相关路由与配置同步；绝不动 W8 的 token/Host/Origin 校验与既有路由鉴权）、相关测试。其余只读；超出范围写契约变更请求。
+目标：
+1) packages/crypto：KEK（Windows DPAPI / Credential Manager；非 Windows 提供测试可注入的 provider，CI 不得依赖 DPAPI）+ DEK + AES-256-GCM + AAD，主密钥不出进程；
+2) packages/vault：条目加密存储与版本/轮换、注入式执行（明文不出守护进程、租约一次性）、MCP 工具面 bm.secret.list/use/read、TOTP + challenge/lease（绑定 intentDigest、一次性、TTL）、每次读取/使用/批准都入审计链；
+3) daemon 模块（vault + 2FA + MCP endpoint，在 daemon/src/modules.ts 末尾追加）；Studio 加密库与 2FA 页；CLI `bm secret`（及 2FA 审批命令）；
+4) 接入：配置放行 features.vault / features.twoFactor；如 policy 需要 secret/2fa 规则则接进快照（做「配置→编译→快照→evaluate(secret.read)」联调测试）；完成 MCP 客户端产物接线（生成的 DSH bundle 能连上本机 daemon 的 MCP 工具；处理随机端口 + token 的发现方式——stdio 桥读取 runtime.json 或等价方案）；
+5) 测试覆盖 AC-V-1…6、AC-2-1…5；CI 上不得依赖真实 DPAPI（注入 fake KEK provider）。
+约束：不改 packages/net / packages/app / packages/guard 已有语义；不改 core 冻结文件；测试引用其他 workspace 包必须在自身 package.json 声明 devDependencies；明文 / 主密钥 / TOTP 种子不得进入日志、审计、证据包或 git；MCP 工具只暴露 list/use/read 等最小面。启动器（scripts/dev.mjs / start-bm.cmd）不硬编码功能；若需要新进程或新端口，在汇报里提「启动器变更需求」（MCP 应在 daemon 内提供，不新增进程）。
+出口：AC-V-1…6、AC-2-1…5 全绿；npm run verify 全绿（含 Studio typecheck + vite build）；已 commit（建议 feat(m5): ...）；按 WORKSTREAMS §7 汇报（AC 清单+证据、verify 结果、契约变更请求、遗留风险）。
 ```
 
 ### W6
@@ -265,4 +269,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 2026-12-15 | 新增 W8（M2.5 本地启动器与隔离开发环境）、AC-L-1…6、W8 启动卡；M2.5 插入 M2 与 M3 之间 |
 | 2026-12-15 | 新增 W9（M2.6 前端界面打磨，横向按需）、AC-U-1…4、W9 启动卡；F-9 移交 W9 |
 | 2026-12-15 | P-2/P-3 验收：M3 通过；W4 启动卡按 P-2/P-3 接法预授权 app 规则接入触点（adapter-dsh 配置/快照编译、Studio 卡片与同步） |
+| 2026-12-15 | M4 验收：W4 通过；W5 启动卡预授权 MCP/配置/Studio 集成触点（含 templates/dsh-bundle MCP 客户端接线、CI 不依赖 DPAPI） |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |

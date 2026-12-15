@@ -17,7 +17,7 @@
 | M2.5 本地启动器与隔离开发环境 | W8 | ✅ 已验收 | 2026-12-15 | 通过（AC-L-1 冷启动已补测；Ctrl+C 手工中断未独立实测） | commit `b236893`；244 tests；实测 `npm run dev`、`start-bm.cmd`、`--rebuild`、token/401/Host/Origin、退出回收、无 `node_modules` 冷启动自动安装；tag `m2.5` |
 | M2.6 前端界面打磨 | W9 | ⬜ 未开始（按需/横向） | — | — | 可多轮；启动卡见 `WORKSTREAMS.md` §6-W9；只改 Studio 表现层，不改功能 |
 | M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885` + 依赖声明修复 `dc8b158`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；CI success（`dc8b158`）；tag `m3` |
-| M4 软件禁用 | W4 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
+| M4 软件禁用 | W4 | ✅ 已验收 | 2026-12-15 | 通过（附 F-10 非阻塞观察项） | commit `af41b0f` + lead 修复 `994f910`；373 tests / 31 files；AC-A-1…5；Windows 真机 `app sample` 352 进程/10.6ms、`app list` 626 应用；Studio 软件禁用页渲染正常；本地 verify 连续 2 次全绿 |
 | M5 加密库 + 2FA | W5 | ⬜ 未开始 | — | — | 依赖 W1、W2 |
 | M6 脱敏扫描 | W6 | ⬜ 未开始 | — | — | 依赖 W0、W1（daemon 记录模块） |
 | M7 硬化与交付 | W7 | ⬜ 未开始 | — | — | 依赖 M0–M6 |
@@ -32,7 +32,7 @@
 |---|---|---|---|---|
 | 守卫目录 | AC-G-1…8 | W2 | ✅（AC-G-4 真实 DSH 会话未验证，见 F-7） | `packages/guard/test/guard.test.ts`（28，含 AC-G-2、junction/8.3 边角）；`packages/adapters/dsh/test/adapter.test.ts`（AC-G-1/4/7 钩子）；`generator.test.ts`（AC-G-6/7 联调）；`apps/studio/test/server-api.test.ts`（AC-G-8）；p95=154µs（1000 规则，AC-G-5） |
 | 网络与浏览器 | AC-N-1…6 | W3 | ✅（深层通道需 CDP 桥，属已知边界） | `packages/net/test/*`（70）；`packages/adapters/dsh/test/{net-integration,adapter}.test.ts`（配置→编译→快照→evaluate；web_fetch 与 Playwright navigate 均 deny）；`apps/studio/test/server-api.test.ts`（保存 net 配置→features.net 与 bmd 同步）；CDP 桥内部接线测试 |
-| 软件禁用 | AC-A-1…5 | W4 | ⬜ | — |
+| 软件禁用 | AC-A-1…5 | W4 | ✅（真实杀进程未手工实测） | `packages/app/test/daemon.test.ts`（AC-A-2…5：假进程提供器下的检测/终止/人类不误杀/killFailed/1000 进程开销）；`packages/adapters/dsh/test/app-integration.test.ts`（AC-A-1 插件 pre-execute deny + 后台命中→入队中断→插件取消会话）；真机只读验证：`app sample` 352 进程、`app list` 626 应用（exit 0） |
 | 加密库 | AC-V-1…6 | W5 | ⬜ | — |
 | 双因素认证 | AC-2-1…5 | W5 | ⬜ | — |
 | 脱敏扫描 | AC-S-1…6 | W6 | ⬜ | — |
@@ -64,6 +64,7 @@
 | F-7 | 真实 DSH 0.3.0-rc.1 的安装 / 拦截生效 / 会话中断端到端没有留下仓库证据：现有验证是结构校验 + 假 ctx 单测；AC-G-4 的「真实会话中终止本轮」未验证（`cua/operation-prepare` 拒绝不阻止操作这一 DSH 行为已在 DETAIL 写明） | 依赖真实 DSH 环境（会改动当前 profile）：**后置到 M7 总验收**，或由用户手动安装一次补证据 | **后置到 M7（未验证）** |
 | F-8 | 产物中的守卫规则路径以 `pathParts` 分段存储：不出现完整绝对路径字符串（满足 AC-ST-4 字面口径），但分段仍包含本机目录名 | 对外口径只说「不含密钥素材与未分段的本机绝对路径」，不要称「不含任何本机路径信息」 | 低（方向已记） |
 | F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | **移交 W9（可选，改 index.html 加 favicon）** | 低 |
+| F-10 | `app` 后台监控默认 `monitor=true`：全新数据目录下 bmd 在「功能未启用、未做过配置同步」时也会每 2s 采样（Studio 页却写「features.app=false：bmd 也不会启动进程采样」；沙箱下表现为持续 `spawn EPERM` warn）。经 Studio 保存后会被同步为 `monitor=false`，所以仅初始态不一致 | 由 W4/W7 决定：daemon 初始缺省 `monitor=false`，或启动时按配置功能开关同步，或修正 Studio 文案 | 中/低（隐私预期与文案一致性） |
 
 ### 3.2 增量任务（非里程碑补丁）
 
@@ -72,6 +73,7 @@
 | P-1 | 守卫目录页目录树卡片增加「路径直达」输入框：输入绝对路径可直接展开并选中该目录（类似文件资源管理器地址栏），选中后可照常编辑 r/w/e | 用户 2026-12-15 提出；**AC-G-9**；不改变现有功能 | W2 | ✅ 已验收（commit `7f13a9e`；新增受鉴权保护的 `/api/fs/resolve`；未改 W8 鉴权逻辑） |
 | P-2 | **把 M3 网络规则接入既有链路（集成补丁）**：① `adapter-dsh` 配置模型接受 `net` 段与 `features.net=true` 并调用 `validateNetPolicy`；② `compileBoundaryPolicy` 在 net 开启时把 `compileNetPolicyRules(config.net)` 并入快照规则；③ Studio Overview 的 net 卡片改为可用/可切换、net 页保存时启用 `features.net`；④ Studio 保存配置后 best-effort 同步 net 段到运行中的 bmd（`PUT /v1/net/config`），失败要在 UI 可见；⑤ 补「配置→编译→快照→evaluate(web_fetch)」与 Studio 保存联调测试 | 验收发现：`compileBoundaryPolicy` 对含 net 的配置产出 `rules=[]`；`validateBoundaryConfig({features:{net:true}})` 返回 `BM_FEATURE_NOT_IMPLEMENTED`；Studio net 页只写 config.yaml、Overview net 卡片仍是「后续里程碑」 | W2（预授权：`packages/adapters/dsh/**`、`apps/studio/src/pages/OverviewPage.tsx`、`apps/studio/src/features/net/index.tsx` 仅保存/启用/同步相关、`apps/studio/server/api.mjs` 不改鉴权、相关测试；`packages/net/**` 只读） | ✅ 已验收（commit `bed56aa`；330 tests；实测 `compileBoundaryPolicy` 产出 net 规则、`web_fetch` 被 deny；Studio 保存→features.net→bmd 同步测试） |
 | P-3 | Playwright MCP 浏览器工具接入 URL 规则：`mcp__playwright__browser_navigate` 与 `browser_tabs(action=new + url)` → `net.navigate`；DETAIL 同步更新 | 验收发现：`normalize.ts` 未映射 Playwright MCP 工具（计划 §6.2.2 工具参数通道必选），浏览器导航不经 URL 名单判定 | lead 直接修复（W2 文件的小集成补丁；`packages/adapters/dsh/src/normalize.ts`、DETAIL 模板、测试） | ✅ 已验收（commit `07f5885`；adapter.test + net-integration.test 覆盖；332 tests） |
+| P-4 | 修复 daemon 随机端口偶发落到 Fetch 禁用端口（bad port）导致的偶发 `fetch failed`（host.test、Studio appSync 测试；Studio/CLI 也可能随机连不上）；Studio 测试假 daemon 同步避开 | 验收 W4 时发现（`host.test.ts` 随机端口 6000/6666 等 ⇒ `TypeError: fetch failed / bad port`） | lead 直接修复（`packages/daemon/src/host.ts`、`host.test.ts`、`apps/studio/test/server-api.test.ts`） | ✅ 已验收（commit `994f910`；新增 `isFetchBlockedPort` 与随机端口测试；373 tests 连续 2 次全绿） |
 
 ---
 
@@ -129,4 +131,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**当前待办**：**W4（M4 软件禁用）**，启动卡见 `WORKSTREAMS.md` §6-W4（已按 P-2/P-3 的集成接法预授权相关触点）。W9（M2.6 前端打磨）待用户决定时机。
+**当前待办**：**W5（M5 加密库 + 2FA）**，启动卡见 `WORKSTREAMS.md` §6-W5（已按 P-2/P-3 教训预授权 MCP/配置/Studio 集成触点）。W9（M2.6 前端打磨）待用户决定时机。
