@@ -178,12 +178,12 @@
 
 ```text
 你是 Boundary Manager 的 W4 会话：软件禁用（里程碑 M4）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §6.3、§11 M4。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN.md 的 §6.3、§11 M4。
 可写：packages/app/**、apps/studio/src/features/app/**、apps/cli/src/commands/app.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加）。
-其余只读。
-目标：软件清单（注册表/AppX/安装目录）；WMI 进程采样与新增进程事件；禁用命中时杀进程并联动中断；人类自行启动不误杀；Studio 页；CLI 命令。
-出口：AC-A-1…5 全绿；采样开销达标；杀进程失败要如实上报。
-完成标准：npm run verify 全绿；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+按 P-2/P-3 模式预授权的集成触点：packages/adapters/dsh/**（types/config/policy-compile 增加 app 段与 features.app、调用 @boundary-manager/app 的校验/规则编译并入快照；package.json/tsconfig 加 workspace 依赖与项目引用，并执行 node .local\pnpm\package\bin\pnpm.cjs install 更新锁文件）、apps/studio/src/pages/OverviewPage.tsx（app 卡片可切换）、apps/studio/src/shared/api.ts（如需新调用封装）、apps/studio/server/api.mjs（如需 app 配置同步到 daemon；不改 W8 鉴权）、相关测试。其余只读；超出范围写契约变更请求。
+目标：软件清单（注册表/AppX/安装目录）；WMI 进程采样与新增进程事件；禁用命中时杀进程并联动中断；人类自行启动不误杀；Studio 页；CLI 命令；**把 app 规则接入配置校验 → 快照编译 → 插件 evaluate（与 net 相同接法），并补「配置→编译→快照→evaluate(app.launch)」联调测试**。
+出口：AC-A-1…5 全绿；采样开销达标；杀进程失败要如实上报；端到端 app 规则生效有证据。
+完成标准：npm run verify 全绿；已 commit（建议 feat(m4): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
 ```
 
 ### W5
@@ -264,4 +264,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 |---|---|
 | 2026-12-15 | 新增 W8（M2.5 本地启动器与隔离开发环境）、AC-L-1…6、W8 启动卡；M2.5 插入 M2 与 M3 之间 |
 | 2026-12-15 | 新增 W9（M2.6 前端界面打磨，横向按需）、AC-U-1…4、W9 启动卡；F-9 移交 W9 |
+| 2026-12-15 | P-2/P-3 验收：M3 通过；W4 启动卡按 P-2/P-3 接法预授权 app 规则接入触点（adapter-dsh 配置/快照编译、Studio 卡片与同步） |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |
