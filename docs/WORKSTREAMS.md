@@ -56,6 +56,7 @@
 | **W1** | 策略内核 + 审计链 + 守护进程宿主 + 证据包 | §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2 | M1 | `packages/policy/**`、`packages/evidence/**`、`packages/daemon/**`、`apps/cli/src/commands/audit.ts`、`apps/cli/src/commands/evidence.ts` | 规则引擎 `evaluate`、规则注册表、快照签发/验签、默认与降级语义；`bmd` 宿主（发现文件、127.0.0.1 随机端口、启动令牌、路由、`DaemonModule` 接口、`modules.ts`）；SQLite 审计 + 哈希链 + 锚点；`bm audit`、`bm evidence export/verify`。出口：规则单测 ≥50 例、篡改定位、**AC-AU-1/2、AC-EV-1…5**、判定 p95 < 5ms（1000 规则 bench） | W0 |
 | **W2** | 生成器 + DSH 适配 + 守卫目录 | §3.2、§3.3、§5.4、§6.1、§6.7、§7.1 | M2 | `packages/guard/**`、`packages/adapters/dsh/**`、`templates/**`、`apps/studio/**`、`apps/cli/src/commands/build.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`（建立）、`studio/src/features/index.ts`（建立） | guard 规则模块（7 级 rwe、`ExecAllowlist` 登记制、路径规范化、最长前缀与例外）；Studio（应用壳 + 功能开关/环境检测/守卫目录树/生成页/产物页）；DSH bundle 模板与生成（幂等、manifest、sha256）；拦截点 `tools/pre-execute`、`ctx.tools.guard`、`fs/*-intent`、`cua/*`、`tools/post-execute`。出口：**AC-G-1/2/4/6/7/8、AC-ST-1…4**；AC-EV-1/4 联调；产物在 DSH 0.3.0-rc.1 上可安装生效 | W0；W1 的 policy/evidence/daemon 接口（UI/模板可与 W1 后半并行） |
 | **W8** | 本地启动器与隔离开发环境（插队 M2.5） | §3.1、§4.1、§11 M2.5、AC-L | M2.5 | `scripts/**`、根 `start-bm.cmd`、`apps/studio/server.mjs`、`apps/studio/server/api.mjs`、`apps/studio/README.md`、`apps/cli/src/commands/studio.ts`；追加式：`commands/index.ts`；**预授权**：根 `package.json` 仅 `scripts` 字段、根 `README.md` 开发段落 | `scripts/dev.mjs`（`npm run dev` 冷启动、隔离数据目录、拉起/回收 `bmd` + Studio、自动开浏览器）+ 根 `start-bm.cmd` 双击壳；关闭 F-5（Studio 随机端口 + 一次性 token 入口 + Host/Origin 校验）与 F-6（`bm studio` + README 启动命令）。出口：**AC-L-1…6** 全绿 | W0、W2（已就绪） |
+| **W9** | 前端界面打磨（横向，按需多轮） | §3.2、§6.8、§11 M2.6、AC-U | 按需（当前 M2.6） | 表现层：`apps/studio/src/App.tsx`、`src/pages/**`、`src/shared/ui.tsx`、`src/shared/theme.css`、`apps/studio/src/features/<feature>/index.tsx`（仅表现层，且该功能流不在并发修改时）、`apps/studio/index.html`（title/favicon/meta） | 只做视觉/布局/文案调整；出口 **AC-U-1…4**（只动表现层、行为不变、`npm run verify` 全绿、`npm run dev` 实看每页）。不碰 `server/**`、`src/shared/{api,guard-model,studio-feature,types}.ts`、`src/features/index.ts`、`src/main.tsx`、`apps/studio/{package.json,vite.config.ts,tsconfig.json}`、`tests/**`、根配置与其他包 | W2 已交付、W8 启动器可用 |
 | **W3** | 网络与浏览器管理 | §6.2、§7.1 | M3 | `packages/net/**`、`apps/studio/src/features/net/**`、`apps/cli/src/commands/net.ts`；追加式：`commands/index.ts`、`policy/src/rules/index.ts`、`daemon/src/modules.ts`、`studio/src/features/index.ts` | URL 规则模块（host/path/regex、黑白名单、规范化）；CDP 桥（可选增强，降级要在 UI 明示）；支付弹窗与异常外发检测；守护进程模块；Studio 页。出口：**AC-N-1…6** 全绿；降级路径可用 | W1、W2 |
 | **W4** | 软件禁用 | §6.3 | M4 | `packages/app/**`、`apps/studio/src/features/app/**`、`apps/cli/src/commands/app.ts`；追加式：同 W3 | 软件清单、进程采样（WMI）、命中启停拦截、杀进程、中断联动、App 规则模块、Studio 页。出口：**AC-A-1…5** 全绿；不误杀人类进程 | W1、W2 |
 | **W5** | 加密库 + 2FA | §6.4、§6.5 | M5 | `packages/crypto/**`、`packages/vault/**`、`apps/studio/src/features/vault/**`、`apps/cli/src/commands/secret.ts`；追加式：同上 | KEK（Windows DPAPI）+ DEK + AES-256-GCM + AAD；注入式执行（明文不出守护进程）；MCP 工具面（`bm.secret.list/use/read`）；TOTP + challenge/lease（一次性、绑定 intentDigest）；Studio 页。出口：**AC-V-1…6、AC-2-1…5** 全绿 | W1（DaemonModule / MCP 通道）、W2（Studio 壳、bundle 中 MCP 客户端占位） |
@@ -138,6 +139,23 @@
 4) bm studio 命令（关闭 F-6）：启动 Studio（参数转发），从包路径定位仓库根；修正 apps/studio/README.md 里会报错的 pnpm 命令与根 README 开发说明。
 5) 设计约束（AC-L-6）：启动器不硬编码功能清单，不因后续功能（W3–W6）增加而需要改脚本；若某功能新增独立进程/端口，由该功能在汇报里提出启动器变更需求。
 出口验收：AC-L-1…6（计划书 §11）全绿；实测一次冷启动（无 node_modules/产物）或在报告中说明等价验证；npm run verify 全绿（含 Studio typecheck/build）；已 commit（建议 feat(m2.5): ...）；汇报含 AC 清单、证据、契约变更请求、遗留风险。
+```
+
+### W9
+
+```text
+你是 Boundary Manager 的 W9 会话：前端界面打磨（横向工作流，当前轮 M2.6）。本流只改 Studio 的表现层，不改变任何功能与数据行为。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN.md 的 §3.2、§6.8、§11 M2.6 与 AC-U。
+先看 apps/studio/src/** 的页面与共享组件（可用 npm run dev 起服务后用浏览器工具截图/检查）；如果用户没有给出具体调整清单，先按页面列出可调项并请用户确认优先级。
+可写（表现层）：apps/studio/src/App.tsx、apps/studio/src/pages/**、apps/studio/src/shared/ui.tsx、apps/studio/src/shared/theme.css、apps/studio/src/features/<feature>/index.tsx（仅表现层；若该功能流正在开发中则不要动，改为记录需求）、apps/studio/index.html（title/favicon/meta）。
+只读（逻辑/配置）：apps/studio/server/**、src/shared/api.ts、src/shared/guard-model.ts、src/shared/studio-feature.ts、src/shared/types.ts、src/features/index.ts、src/main.tsx、apps/studio/package.json、vite.config.ts、tsconfig.json、apps/studio/test/**、根配置、CI、docs、其他包。
+硬约束：
+- 不改组件 props/导出签名、不改接口调用、状态管理、路由/导航语义、控件数量与名称（可改显示文案但要保留 aria/role/label 与键盘可达性），不删控件，不新增运行时依赖/外部 UI 库/CDN 字体。
+- 只用现有主题 token 与共享控件（theme.css 定义的变量）；亮/暗主题（若已有）保持可用；窄窗口不横向溢出。
+- 若某处调整必须改逻辑才能实现，不要改，写成「逻辑变更请求」在汇报里提给对应流/lead。
+- 如宿主提供前端设计类技能（如 design-doctrine / frontend-design），先加载再动手。
+交付与验证：每处改动后跑 npm run verify（含 Studio typecheck + vite build）；用 npm run dev（或 bm studio）实际打开修改过的每个页面检查渲染与交互（记录页面清单与检查结果、桌面与窄窗口视口）；可选修 F-9（dev 模式 favicon 404）。
+出口验收：AC-U-1…4 全绿；已 commit（建议 style(studio): ...）；按 WORKSTREAMS §7 汇报（改了哪些页面/文件、保留行为清单、verify 结果、未改但建议后续处理项）。
 ```
 
 ### W3
@@ -234,6 +252,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 - 并行会话**不得同时修改追加式共享文件**；后提交的一方做 rebase 后在末尾补自己的追加。
 - 并行只应按 §5 的依赖方向进行：`W2（UI/模板）∥ W1（策略/审计）`、`W3 ∥ W4`、`W5 ∥ W6` 是允许的；`W1` 未落地前，W3/W4/W5 不要开工（接口不存在）。
 - **M2.5（W8 启动器）排在 M3 之前**：W8 与 W3 文件基本不重叠，但都会追加 `apps/cli/src/commands/index.ts`，建议先做 W8 再做 W3；W8 完成后手动测试从「一条命令/双击」开始。
+- **W9（前端打磨）是横向流，可多轮开启**：只写表现层文件；若与 W3–W6 并行，功能流只写自己的 `features/<feature>/index.tsx`，W9 不碰正在开发中的功能页，等多轮结束后再统一打磨；W9 与 W3 都会读共享组件但 W9 独占 `shared/ui.tsx`、`shared/theme.css` 的表现层修改。
 
 ---
 
@@ -242,4 +261,5 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 日期 | 变更 |
 |---|---|
 | 2026-12-15 | 新增 W8（M2.5 本地启动器与隔离开发环境）、AC-L-1…6、W8 启动卡；M2.5 插入 M2 与 M3 之间 |
+| 2026-12-15 | 新增 W9（M2.6 前端界面打磨，横向按需）、AC-U-1…4、W9 启动卡；F-9 移交 W9 |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |

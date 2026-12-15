@@ -783,6 +783,7 @@ boundary-manager/
 | **M1 策略内核 + 审计** | 判定与留证的「心脏」可独立测试 | `core`/`policy`/`daemon`(仅审计+策略下发)/`cli` 骨架；策略快照签发；哈希链 | 规则单测 50+ 用例全绿；篡改检测用例通过；p95 < 5ms（bench） | 1.5 周 |
 | **M2 生成器 + DSH 最小闭环** | 从 Studio 点到「AI 真的被拦住」，并导出第一份证据包 | `studio` 功能开关 + 守卫目录树；`adapter-dsh` 生成 bundle；`tools/pre-execute` 拦截；`evidence export/verify` v0 | **AC-G-1/2/4/6/7 全绿、AC-EV-1/4 通过**；产物可被 `plugin_manager` 安装并生效；Studio 能看到判定与导出证据包 | 2.5 周 |
 | **M2.5 本地启动器与隔离开发环境**（插队，W8） | 双击或一条命令就能起网页并开始测试 | `scripts/dev.mjs`、`start-bm.cmd`、`bm studio`、Studio 一次性 token 入口与随机端口、开发数据隔离 | **AC-L-1…6 全绿**（见下） | 2–3 天 |
+| **M2.6 前端界面打磨**（横向，W9，按需多轮） | 不改功能地把 Studio 的视觉/布局/文案打磨到位 | 表现层调整（主题 token、布局、控件样式、文案、favicon 等） | **AC-U-1…4 全绿**（见下）；`npm run verify` + `npm run dev` 实看每页 | 按任务单，0.5–1 天/轮 |
 | **M3 网络与浏览器** | 名单 + 支付/外发 | `UrlRule` CRUD、URL 规范化、CDP 桥、支付识别 | **AC-N-1…6 全绿**；降级路径可用且 UI 明示 | 1.5 周 |
 | **M4 软件禁用** | 进程级强制 | 软件清单、进程采样、杀进程、中断联动 | **AC-A-1…5 全绿**；无误杀人类进程 | 1.5 周 |
 | **M5 加密库 + 2FA** | 明文不出守护进程 | `crypto`/`vault`、MCP 工具面、注入式执行、TOTP、lease | **AC-V-1…6、AC-2-1…5 全绿**；安全评审通过 | 2 周 |
@@ -801,6 +802,13 @@ boundary-manager/
 - `AC-L-4`（入口鉴权）Studio 默认随机端口 + 一次性 token 入口（`?token=` 换 HttpOnly + SameSite 签名 cookie），未认证 `/api/*` 返回 401；校验 Host/Origin；`bm studio` 可用；README 里的启动命令实测可跑。
 - `AC-L-5`（健壮性）端口占用时自动选可用端口或明确报错；构建失败不进入半成品运行；重复运行不留多实例；`--no-open` 可用。
 - `AC-L-6`（可维护）启动器不硬编码功能清单：W3–W6 的功能通过既有扩展点自动生效；若某功能新增独立进程/端口，须在该功能汇报里写明「启动器变更需求」，不要求每个功能流改启动脚本。
+
+**M2.6 补充验收标准（AC-U）**
+
+- `AC-U-1`（只动表现层）diff 不含 `apps/studio/server/**`、`src/shared/{api,guard-model,studio-feature,types}.ts`、`src/features/index.ts`、`src/main.tsx`、`apps/studio/{package.json,vite.config.ts,tsconfig.json}`、`tests/**`、根配置与其他包；不新增运行时依赖。
+- `AC-U-2`（行为不变）`npm run verify` 全绿；不删除控件、不改组件 props/导出签名、不改接口调用与状态流转；aria/role/label 与键盘可达性不降级。
+- `AC-U-3`（实际可见）用 `npm run dev` 实际打开每个被修改页面检查渲染（桌面与窄窗口），并在汇报里列出页面清单与结果；无溢出、无不可读对比度。
+- `AC-U-4`（视觉一致）只使用现有主题 token 与共享控件；不引入外部 UI 库/字体/CDN；亮/暗主题（若存在）不破坏。
 
 ### 11.1 v2 路线（不进入 v1 里程碑，只留接口）
 
