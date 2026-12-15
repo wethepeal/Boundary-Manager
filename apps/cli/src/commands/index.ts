@@ -20,3 +20,5 @@ import { buildCommand } from './build.js';
 commands.push(buildCommand);
 import { studioCommand } from './studio.js';
 commands.push(studioCommand);
+import { netCommand } from './net.js';
+commands.push(netCommand);

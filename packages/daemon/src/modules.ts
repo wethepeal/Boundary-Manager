@@ -8,3 +8,6 @@ import type { DaemonModule } from './module.js';
  *   daemonModules.push(netDaemonModule);
  */
 export const daemonModules: DaemonModule[] = [];
+
+import { netDaemonModule } from '@boundary-manager/net/daemon';
+daemonModules.push(netDaemonModule);

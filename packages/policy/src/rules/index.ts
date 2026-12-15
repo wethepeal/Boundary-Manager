@@ -11,3 +11,5 @@ export const ruleModules: PolicyRuleModule[] = [];
 
 import { guardRuleModule } from '@boundary-manager/guard';
 ruleModules.push(guardRuleModule);
+import { netRuleModule } from '@boundary-manager/net';
+ruleModules.push(netRuleModule);

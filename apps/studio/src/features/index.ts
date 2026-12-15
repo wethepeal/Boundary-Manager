@@ -12,3 +12,5 @@ export const studioFeatures: StudioFeatureDefinition[] = [];
 // [追加式] 下方只允许在文件末尾继续追加 import 与 studioFeatures.push(...)
 import { guardFeature } from './guard/index';
 studioFeatures.push(guardFeature);
+import { netFeature } from './net/index';
+studioFeatures.push(netFeature);
