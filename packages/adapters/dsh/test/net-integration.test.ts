@@ -105,4 +105,16 @@ describe('P-2 网络规则接入 adapter-dsh', () => {
     const result = evaluate(signedSnapshot(disabled), webFetchAction());
     expect(result.decision.kind).toBe('pass');
   });
+
+  it('Playwright MCP browser_navigate → 编译快照 → evaluate 得 deny', () => {
+    const snapshot = signedSnapshot(config());
+    const action = normalizeDshTool(
+      'mcp__playwright__browser_navigate',
+      { url: 'https://evil.example/page' },
+      { sessionId: 's-net', cwd: 'D:/work' },
+    )[0]!;
+    const result = evaluate(snapshot, action);
+    expect(result.decision.kind).toBe('deny');
+    expect(result.decision.ruleId).toBe('net-evil');
+  });
 });

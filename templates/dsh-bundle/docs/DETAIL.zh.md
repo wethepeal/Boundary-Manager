@@ -2,13 +2,14 @@
 
 ## 功能
 
-Boundary Shield 按本机签名策略快照里的守卫规则与 ExecAllowlist，检查 DSH 工具调用（read、write、edit、apply_patch、glob、grep、bash/pwsh、web_fetch/web_search 与电脑操控）。
+Boundary Shield 按本机签名策略快照里的守卫规则、网络规则与 ExecAllowlist，检查 DSH 工具调用（read、write、edit、apply_patch、glob、grep、bash/pwsh、web_fetch/web_search、Playwright MCP 带 URL 的 browser navigate/browser_tabs 与电脑操控）。
 
 - 拒绝理由带命中的规则 id；读写执行权限按 0-7 的 r/w/e 级模型判定。
 - 0 级读取被拒绝；0 级的其他操作可取消当前轮。
 - 文件路径在匹配前解析符号链接、8.3 短名并进行 Windows 大小写规范化。
 - 登记为 shell 或脚本运行时的可执行文件会标 `isShell: true` 并要求二次确认；证据包会显眼标出“已放开任意执行”。
 - 工具结果在交给模型前扫描常见凭证模式并脱敏。
+- 浏览器 URL 规则在工具层覆盖 Playwright MCP 的 navigate/新标签页 URL；支付表单、重定向链与异常外发等深度检查需要守护进程的 CDP 桥，未启用时按降级处理。
 - 判定事件上报本机守护进程的审计哈希链；守护进程不可用时写入本地 spool，恢复后重放。
 
 ## 限制

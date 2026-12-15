@@ -409,6 +409,25 @@ function normalizeCua(tool: string, args: unknown, context: ResolvedContext): No
 }
 
 /**
+ * Playwright MCP 浏览器工具（§6.2.2 工具参数通道）：navigate 与 tabs(new) 带 URL，
+ * 映射为 net.navigate 以便 URL 名单判定；不带 URL 的点击/输入等仍由 CDP 通道负责。
+ */
+function normalizeBrowser(
+  tool: string,
+  args: unknown,
+  context: ResolvedContext,
+): NormalizedAction[] {
+  if (!isRecord(args)) return [];
+  const url = stringField(args, ['url']);
+  if (url === undefined) return [];
+  if (tool.endsWith('browser_tabs')) {
+    const actionName = typeof args.action === 'string' ? args.action : '';
+    if (actionName !== 'new') return [];
+  }
+  return [action('net.navigate', [{ type: 'url', value: url }], 'exact', tool, args, context)];
+}
+
+/**
  * DSH 工具语义映射（§7.1）：
  * read/write/edit/delete/grep/glob/bash/pwsh/web/cua -> NormalizedAction[]。
  */
@@ -499,6 +518,9 @@ export function normalizeDshTool(
       ];
     }
     default:
+      if (/^(?:mcp__.+__)?browser_(?:navigate|tabs)$/.test(tool)) {
+        return normalizeBrowser(tool, args, context);
+      }
       if (tool.startsWith('computer_') || tool.startsWith('cua')) {
         return normalizeCua(tool, args, context);
       }

@@ -154,6 +154,29 @@ describe('DSH 工具语义映射', () => {
     expect(search[0]?.targets[0]?.value).toBe('search:alpha');
   });
 
+  it('Playwright MCP browser_navigate / browser_tabs(new) 映射为 net.navigate', () => {
+    const nav = normalizeDshTool(
+      'mcp__playwright__browser_navigate',
+      { url: 'https://evil.example/page' },
+      context,
+    );
+    expect(nav[0]).toMatchObject({
+      kind: 'net.navigate',
+      confidence: 'exact',
+      targets: [{ type: 'url', value: 'https://evil.example/page' }],
+    });
+    const tabs = normalizeDshTool(
+      'mcp__playwright__browser_tabs',
+      { action: 'new', url: 'https://good.example/' },
+      context,
+    );
+    expect(tabs[0]?.kind).toBe('net.navigate');
+    expect(normalizeDshTool('mcp__playwright__browser_tabs', { action: 'list' }, context)).toEqual(
+      [],
+    );
+    expect(normalizeDshTool('mcp__playwright__browser_navigate', {}, context)).toEqual([]);
+  });
+
   it('cua / cua_run_code 映射到 app.launch / app.attach', () => {
     expect(
       normalizeDshTool('cua', { method: 'launchApp', params: { appHandle: 'app-1' } }, context)[0],
