@@ -1,4 +1,4 @@
-# 进度与验收台账
+﻿# 进度与验收台账
 
 > 维护者：W0 / lead 会话（本文件与 `docs/PROJECT-PLAN.md`、`docs/WORKSTREAMS.md` 同属 W0 维护；功能会话只读）。
 > 用法：每轮功能会话结束后，你回到 lead 会话；lead 按 §4 检查 → 更新 §1–§3 → 给出下一个功能大类的启动提示词。
@@ -18,8 +18,8 @@
 | M2.6 前端界面打磨 | W9 | ⬜ 未开始（按需/横向） | — | — | 可多轮；启动卡见 `WORKSTREAMS.md` §6-W9；只改 Studio 表现层，不改功能 |
 | M3 网络与浏览器 | W3 | ✅ 已验收 | 2026-12-15 | 通过（深层浏览器通道依赖 CDP 桥属已知边界；后置项见 §3.1） | commit `def16fc` + P-2 `bed56aa` + P-3 `07f5885` + 依赖声明修复 `dc8b158`；332 tests / 24 files；AC-N 包级 + 端到端（配置→编译→快照→evaluate）；CI success（`dc8b158`）；tag `m3` |
 | M4 软件禁用 | W4 | ✅ 已验收 | 2026-12-15 | 通过（附 F-10 非阻塞观察项） | commit `af41b0f` + lead 修复 `994f910`；373 tests / 31 files；AC-A-1…5；Windows 真机 `app sample` 352 进程/10.6ms、`app list` 626 应用；Studio 软件禁用页渲染正常；本地 verify 连续 2 次全绿 |
-| M5 加密库 + 2FA | W5 | ✅ 已验收 | 2026-12-15 | 通过（真实 DSH 内 MCP/2FA 端到端随 F-7 后置；TOTP 真机流程仅单测） | commit `bb2a457`；431 tests / 39 files；真实 DPAPI + 注入 + 2FA 读 + 租约一次性 + 脱敏 + 无明文落盘 + 换 KEK 拒解实测；CI 结果随推送确认；tag `m5` |
-| M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI 结果随推送确认；tag `m6` |
+| M5 加密库 + 2FA | W5 | ✅ 已验收 | 2026-12-15 | 通过（真实 DSH 内 MCP/2FA 端到端随 F-7 后置；TOTP 真机流程仅单测） | commit `bb2a457`；431 tests / 39 files；真实 DPAPI + 注入 + 2FA 读 + 租约一次性 + 脱敏 + 无明文落盘 + 换 KEK 拒解实测；CI success（`3cc9312`）；tag `m5` |
+| M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI success（`692fede`）；tag `m6` |
 | M7 硬化与交付 | W7 | ⬜ 未开始 | — | — | 依赖 M0–M6 |
 
 ---
