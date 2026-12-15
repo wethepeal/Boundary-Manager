@@ -7,6 +7,7 @@ import {
   AuditStore,
   databaseFilePath,
   hmacKeyBytes,
+  isFetchBlockedPort,
   loadDeviceKeys,
   readRuntime,
   runtimeFilePath,
@@ -115,6 +116,22 @@ describe('bmd runtime discovery', () => {
     const first = await start({ modules: [] });
     const second = await start({ modules: [] });
     expect(first.handle.port).not.toBe(second.handle.port);
+  });
+});
+
+describe('fetch-safe random port', () => {
+  it('flags ports blocked by fetch and never picks one for the daemon', async () => {
+    expect(isFetchBlockedPort(6000)).toBe(true);
+    expect(isFetchBlockedPort(6667)).toBe(true);
+    expect(isFetchBlockedPort(7221)).toBe(false);
+    const handle = await startDaemon({ dataDir: tempDir(), log: silentLog });
+    handles.push(handle);
+    expect(isFetchBlockedPort(handle.port)).toBe(false);
+    const response = await fetch(`${handle.baseUrl}/v1/health`, {
+      headers: authHeaders(handle.getToken()),
+    });
+    expect(response.status).toBe(200);
+    await handle.stop();
   });
 });
 

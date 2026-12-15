@@ -33,6 +33,22 @@ const DEFAULT_ANCHOR_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
+/**
+ * Fetch 标准禁止请求的端口：Node 的 fetch（undici）会以 "bad port" 拒绝。
+ * 守护进程的随机端口必须避开它们，否则 Studio / CLI 的 fetch 可能随机失败。
+ */
+const FETCH_BAD_PORTS: ReadonlySet<number> = new Set([
+  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
+  103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465,
+  512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993,
+  995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668,
+  6669, 6679, 6697, 10080,
+]);
+
+export function isFetchBlockedPort(port: number): boolean {
+  return FETCH_BAD_PORTS.has(port);
+}
+
 export interface DaemonOptions {
   /** 数据目录；缺省用 resolveDataDir()（%LOCALAPPDATA%\\BoundaryManager 或 BM_DATA_DIR）。 */
   readonly dataDir?: string;
@@ -402,19 +418,28 @@ export async function startDaemon(options: DaemonOptions = {}): Promise<DaemonHa
       log,
     });
     server = createServer(listener);
-    await new Promise<void>((resolve, reject) => {
-      const onError = (error: Error): void => reject(error);
-      server?.once('error', onError);
-      server?.listen(0, '127.0.0.1', () => {
-        server?.off('error', onError);
-        resolve();
+    for (let attempt = 0; ; attempt += 1) {
+      await new Promise<void>((resolve, reject) => {
+        const onError = (error: Error): void => reject(error);
+        server?.once('error', onError);
+        server?.listen(0, '127.0.0.1', () => {
+          server?.off('error', onError);
+          resolve();
+        });
       });
-    });
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-      throw new DaemonError('BM_HOST_LISTEN_FAILED', '无法获取监听端口');
+      const address = server.address();
+      if (address === null || typeof address === 'string') {
+        throw new DaemonError('BM_HOST_LISTEN_FAILED', '无法获取监听端口');
+      }
+      port = address.port;
+      if (!isFetchBlockedPort(port)) break;
+      await new Promise<void>((resolve, reject) => {
+        server?.close((error) => (error === undefined ? resolve() : reject(error)));
+      });
+      if (attempt >= 20) {
+        throw new DaemonError('BM_HOST_LISTEN_FAILED', '未能分配到可被 fetch 使用的本地随机端口');
+      }
     }
-    port = address.port;
     const runtimeInfo: RuntimeInfo = {
       pid: process.pid,
       port,

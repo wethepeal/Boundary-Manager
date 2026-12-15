@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadBoundaryConfigFile, type BoundaryConfig } from '@boundary-manager/adapter-dsh';
-import { writeRuntime } from '@boundary-manager/daemon';
+import { isFetchBlockedPort, writeRuntime } from '@boundary-manager/daemon';
 import {
   createStudioApi,
   createStudioAuth,
@@ -186,10 +186,18 @@ async function startFakeNetDaemon(
     });
   });
   servers.push(server);
-  await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
-  const address = server.address();
-  const port = typeof address === 'object' && address !== null ? address.port : 0;
-  return { port, token, requests };
+  for (let attempt = 0; ; attempt += 1) {
+    await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
+    const address = server.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    if (!isFetchBlockedPort(port)) return { port, token, requests };
+    await new Promise<void>((resolveClose, rejectClose) => {
+      server.close((error) => (error === undefined ? resolveClose() : rejectClose(error)));
+    });
+    if (attempt >= 20) {
+      throw new Error('无法为测试守护进程分配到 fetch 可用的本地端口');
+    }
+  }
 }
 
 function netBoundaryConfig(netEnabled = true): BoundaryConfig {
