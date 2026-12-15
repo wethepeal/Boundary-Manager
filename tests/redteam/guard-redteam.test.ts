@@ -247,7 +247,11 @@ describe('红队 3：Windows 路径大小写', () => {
 });
 
 describe('红队 4：8.3 短名', () => {
-  it('4 注入 realpathSync 模拟短名展开：canonicalizeGuardPath 与 ShieldRuntime 命中 0 级规则', () => {
+  it('4 注入 realpathSync 模拟短名展开：canonicalizeGuardPath 与 ShieldRuntime 命中 0 级规则', async (ctx) => {
+    if (process.platform !== 'win32') {
+      ctx.skip('Windows 8.3 短名/盘符路径解析仅在 Windows 生效（CI 为 Linux）');
+      return;
+    }
     const root = tempRoot('bm-redteam-83-sim-');
     const longDir = join(root, 'ProgramFilesLongName');
     mkdirSync(longDir, { recursive: true });
