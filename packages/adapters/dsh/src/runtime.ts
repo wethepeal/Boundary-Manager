@@ -8,14 +8,22 @@ import type {
 import { canonicalizeGuardPath, guardRuleModule } from '@boundary-manager/guard';
 import { netRuleModule } from '@boundary-manager/net';
 import { appRuleModule } from '@boundary-manager/app';
+import { secretRuleModule } from '@boundary-manager/vault';
 import {
   canonicalJson,
   createPolicyEvaluator,
   failClosedEvaluation,
+  ruleModules,
   type PolicyEvaluation,
   type PolicyEvaluator,
 } from '@boundary-manager/policy';
 import { normalizeDshTool, type DshNormalizeContext } from './normalize.js';
+
+// 加密库/2FA 规则模块（kind='secret'）：登记进 policy 默认注册表，
+// 使不使用显式 modules 的 evaluate(snapshot, action) 也能识别 secret 规则。
+if (!ruleModules.some((module) => module.kind === secretRuleModule.kind)) {
+  ruleModules.push(secretRuleModule);
+}
 
 type AuditDraft = Omit<AuditEvent, 'seq' | 'prevHash' | 'hash'>;
 
@@ -145,7 +153,7 @@ export class ShieldRuntime {
     }
     try {
       this.evaluator = createPolicyEvaluator(snapshot, this.deviceKeyBytes, {
-        modules: [guardRuleModule, netRuleModule, appRuleModule],
+        modules: [guardRuleModule, netRuleModule, appRuleModule, secretRuleModule],
       });
     } catch (error) {
       this.markMissing(
@@ -247,10 +255,14 @@ export class ShieldRuntime {
   ): void {
     if (this.audit === undefined) return;
     const decision = evaluation.decision;
+    const eventKind: AuditEvent['kind'] =
+      typeof decision.code === 'string' && decision.code.startsWith('BM_SENSITIVE_ASSET')
+        ? 'alert'
+        : 'decision';
     const draft: AuditDraft = {
       id: randomUUID(),
       ts,
-      kind: 'decision',
+      kind: eventKind,
       action,
       decision: {
         kind: decision.kind,

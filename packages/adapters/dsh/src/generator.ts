@@ -107,6 +107,7 @@ export async function generateDshArtifact(input: DshGenerateInput): Promise<DshA
   packageJson.files = [
     'index.js',
     'plugin.js',
+    'mcp-bridge.cjs',
     'shield',
     'cordis.patch.yml',
     'locale/*.json',
@@ -128,11 +129,17 @@ export async function generateDshArtifact(input: DshGenerateInput): Promise<DshA
     __ROLLBACK_COMMAND__: rollbackCommand,
   });
 
+  const bridgeSource = readTemplate(templatesDir, 'dsh-bundle/mcp-bridge.cjs');
+  const inlineBridge = `${bridgeSource}\ncreateBridge();\n`;
+  const cordisPatch = replaceTokens(readTemplate(templatesDir, 'dsh-bundle/cordis.patch.yml'), {
+    __MCP_BRIDGE_SOURCE__: JSON.stringify(inlineBridge),
+  });
   const files: Record<string, string> = {
     'bundle/package.json': `${JSON.stringify(packageJson, null, 2)}\n`,
-    'bundle/cordis.patch.yml': readTemplate(templatesDir, 'dsh-bundle/cordis.patch.yml'),
+    'bundle/cordis.patch.yml': cordisPatch,
     'bundle/index.js': readTemplate(templatesDir, 'dsh-bundle/index.js'),
     'bundle/plugin.js': bundled.plugin,
+    'bundle/mcp-bridge.cjs': bridgeSource,
     'bundle/locale/en.json': readTemplate(templatesDir, 'dsh-bundle/locale/en.json'),
     'bundle/locale/zh.json': readTemplate(templatesDir, 'dsh-bundle/locale/zh.json'),
     'bundle/icon.svg': readTemplate(templatesDir, 'dsh-bundle/icon.svg'),

@@ -16,3 +16,5 @@ import { netFeature } from './net/index';
 studioFeatures.push(netFeature);
 import { appFeature } from './app/index';
 studioFeatures.push(appFeature);
+import { twoFactorFeature, vaultFeature } from './vault/index';
+studioFeatures.push(vaultFeature, twoFactorFeature);

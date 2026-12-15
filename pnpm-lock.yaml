@@ -132,6 +132,9 @@ importers:
       '@boundary-manager/policy':
         specifier: workspace:*
         version: link:../../policy
+      '@boundary-manager/vault':
+        specifier: workspace:*
+        version: link:../../vault
       yaml:
         specifier: ^2.8.0
         version: 2.9.1

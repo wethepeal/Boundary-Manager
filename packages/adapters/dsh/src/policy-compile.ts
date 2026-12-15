@@ -5,6 +5,7 @@ import {
 } from '@boundary-manager/policy';
 import { compileNetPolicyRules } from '@boundary-manager/net';
 import { compileAppPolicyRules } from '@boundary-manager/app';
+import { compileVaultPolicyRules } from '@boundary-manager/vault';
 import {
   canonicalizeGuardPath,
   compileGuardPolicy,
@@ -52,6 +53,11 @@ export function compileBoundaryPolicy(
       ...guard.rules,
       ...(resolved.features.net ? compileNetPolicyRules(resolved.net) : []),
       ...(resolved.features.app ? compileAppPolicyRules(resolved.app) : []),
+      ...(resolved.features.vault
+        ? compileVaultPolicyRules(resolved.vault, {
+            twoFactorEnabled: resolved.features.twoFactor,
+          })
+        : []),
     ],
   };
   return {

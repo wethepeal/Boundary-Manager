@@ -24,3 +24,6 @@ import { netCommand } from './net.js';
 commands.push(netCommand);
 import { appCommand } from './app.js';
 commands.push(appCommand);
+import { secretCommand } from './secret.js';
+import { twofaCommand } from './twofa.js';
+commands.push(secretCommand, twofaCommand);

@@ -1,5 +1,6 @@
 import type { NetPolicyConfig } from '@boundary-manager/net';
 import type { AppPolicyConfig } from '@boundary-manager/app';
+import type { TwoFactorPolicyConfig, VaultPolicyConfig } from '@boundary-manager/vault';
 import type {
   ApiIssue,
   ArtifactSummary,
@@ -51,6 +52,14 @@ export interface AppSyncResult {
 export interface SaveConfigResponse extends ConfigResponse {
   readonly netSync?: NetSyncResult;
   readonly appSync?: AppSyncResult;
+  readonly vaultSync?: VaultSyncResult;
+}
+
+export type VaultSyncStatus = 'synced' | 'skipped' | 'unavailable' | 'failed';
+
+export interface VaultSyncResult {
+  readonly status: VaultSyncStatus;
+  readonly message: string;
 }
 
 /** 保存网络配置时启用 features.net；否则快照不会编译 net 规则。 */
@@ -68,6 +77,24 @@ export function configWithAppEnabled(config: BoundaryConfig, app: AppPolicyConfi
     ...config,
     app,
     features: { ...(config.features ?? {}), app: true },
+  };
+}
+
+/** 保存加密库配置时启用 features.vault（可选同时启用 features.twoFactor）。 */
+export function configWithVaultEnabled(
+  config: BoundaryConfig,
+  vault: VaultPolicyConfig,
+  options: { readonly twoFactor?: boolean; readonly twoFactorPolicy?: TwoFactorPolicyConfig } = {},
+): BoundaryConfig {
+  return {
+    ...config,
+    vault,
+    ...(options.twoFactorPolicy === undefined ? {} : { twoFactor: options.twoFactorPolicy }),
+    features: {
+      ...(config.features ?? {}),
+      vault: true,
+      ...(options.twoFactor === true ? { twoFactor: true } : {}),
+    },
   };
 }
 
@@ -373,4 +400,202 @@ export function getAppEvents(limit = 20): Promise<AppEventsEnvelope> {
 
 export function getAppInventory(): Promise<AppInventoryEnvelope> {
   return request<AppInventoryEnvelope>('/api/app/inventory');
+}
+
+export interface VaultEntryMetadata {
+  readonly name: string;
+  readonly purpose: string;
+  readonly tags: readonly string[];
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly deletedAt?: string;
+  readonly note?: string;
+}
+
+export interface VaultEntriesResponse {
+  readonly entries: readonly VaultEntryMetadata[];
+}
+
+export interface VaultStatusResponse {
+  readonly ok: boolean;
+  readonly module: 'vault';
+  readonly entries: { readonly total: number; readonly active: number; readonly deleted: number };
+  readonly kekProvider: {
+    readonly id: string;
+    readonly osBound: boolean;
+    readonly description: string;
+  };
+  readonly twoFactor: TwoFactorStatusResponse;
+  readonly config: {
+    readonly vault: VaultPolicyConfig;
+    readonly twoFactor: TwoFactorPolicyConfig;
+    readonly features: { readonly vault: boolean; readonly twoFactor: boolean };
+  };
+  readonly mcp: { readonly endpoint: string; readonly tools: readonly string[] };
+  readonly configPath: string;
+}
+
+export interface TwoFactorStatusResponse {
+  readonly ok: boolean;
+  readonly module: 'twofa';
+  readonly totpEnrolled: boolean;
+  readonly totpLocked: boolean;
+  readonly lockedUntil?: string;
+  readonly totpFailures: number;
+  readonly totpMaxFailures: number;
+  readonly totpPeriodSeconds: number;
+  readonly totpDigits: number;
+  readonly pendingChallenges: number;
+  readonly expiredChallenges: number;
+  readonly totalChallenges: number;
+  readonly rememberGrants: number;
+  readonly config: {
+    readonly challengeTtlMs: number;
+    readonly leaseTtlMs: number;
+    readonly readLeaseTtlMs: number;
+    readonly rememberTtlMs: number;
+    readonly totpMaxFailures: number;
+    readonly totpLockMs: number;
+    readonly totpPeriodSeconds: number;
+    readonly totpDigits: number;
+  };
+}
+
+export interface TwoFactorChallengeSummary {
+  readonly id: string;
+  readonly intentDigest: string;
+  readonly nonce: string;
+  readonly status: 'pending' | 'approved' | 'denied' | 'expired';
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly decidedAt?: string;
+  readonly approvedBy?: 'totp' | 'confirm';
+  readonly actionKind?: string;
+  readonly target?: string;
+  readonly scopeKey: string;
+  readonly policy?: string;
+  readonly leaseExpiresAt?: string;
+}
+
+export interface TwoFactorEnrollment {
+  readonly secret: string;
+  readonly uri: string;
+  readonly accountName: string;
+  readonly issuer: string;
+  readonly digits: number;
+  readonly periodSeconds: number;
+  readonly algorithm: string;
+  readonly createdAt: string;
+}
+
+export interface TwoFactorApproveResponse {
+  readonly challenge: TwoFactorChallengeSummary;
+  readonly lease: {
+    readonly leaseId: string;
+    readonly expiresAt: string;
+    readonly token: string;
+  };
+  readonly remembered: boolean;
+}
+
+export function getVaultStatus(): Promise<VaultStatusResponse> {
+  return request<VaultStatusResponse>('/api/vault/status');
+}
+
+export function getVaultEntries(): Promise<VaultEntriesResponse> {
+  return request<VaultEntriesResponse>('/api/vault/entries');
+}
+
+export function createVaultEntry(input: {
+  readonly name: string;
+  readonly value: string;
+  readonly purpose?: string;
+  readonly tags?: readonly string[];
+  readonly note?: string;
+}): Promise<{ readonly entry: VaultEntryMetadata }> {
+  return request<{ readonly entry: VaultEntryMetadata }>(
+    '/api/vault/entries',
+    jsonInit('POST', input),
+  );
+}
+
+export function deleteVaultEntry(name: string): Promise<{ readonly entry: VaultEntryMetadata }> {
+  return request<{ readonly entry: VaultEntryMetadata }>(
+    '/api/vault/entries/delete',
+    jsonInit('POST', { name }),
+  );
+}
+
+export function purgeVaultEntry(
+  name: string,
+): Promise<{ readonly result: { readonly name: string; readonly purged: boolean } }> {
+  return request('/api/vault/entries/purge', jsonInit('POST', { name, confirm: true }));
+}
+
+export function rotateVaultEntry(name: string): Promise<{ readonly entry: VaultEntryMetadata }> {
+  return request<{ readonly entry: VaultEntryMetadata }>(
+    '/api/vault/entries/rotate',
+    jsonInit('POST', { name }),
+  );
+}
+
+export function getTwoFactorStatus(): Promise<TwoFactorStatusResponse> {
+  return request<TwoFactorStatusResponse>('/api/2fa/status');
+}
+
+export function enrollTotp(
+  accountName?: string,
+): Promise<{ readonly enrollment: TwoFactorEnrollment }> {
+  return request<{ readonly enrollment: TwoFactorEnrollment }>(
+    '/api/2fa/totp/enroll',
+    jsonInit('POST', accountName === undefined ? {} : { accountName }),
+  );
+}
+
+export function getTwoFactorChallenges(): Promise<{
+  readonly challenges: readonly TwoFactorChallengeSummary[];
+}> {
+  return request('/api/2fa/challenges');
+}
+
+export function createTwoFactorChallenge(input: {
+  readonly intent?: unknown;
+  readonly actionKind?: string;
+  readonly target?: string;
+  readonly scopeKey?: string;
+  readonly ttlMs?: number;
+}): Promise<{
+  readonly challenge: TwoFactorChallengeSummary;
+  readonly remembered: boolean;
+  readonly lease?: { readonly leaseId: string; readonly expiresAt: string; readonly token: string };
+}> {
+  return request('/api/2fa/challenges', jsonInit('POST', input));
+}
+
+export function approveTwoFactorChallenge(
+  id: string,
+  input: {
+    readonly method: 'totp' | 'confirm';
+    readonly code?: string;
+    readonly remember?: boolean;
+  },
+): Promise<TwoFactorApproveResponse> {
+  return request<TwoFactorApproveResponse>(
+    `/api/2fa/challenges/${encodeURIComponent(id)}/approve`,
+    jsonInit('POST', input),
+  );
+}
+
+export function denyTwoFactorChallenge(
+  id: string,
+): Promise<{ readonly challenge: TwoFactorChallengeSummary }> {
+  return request(`/api/2fa/challenges/${encodeURIComponent(id)}/deny`, jsonInit('POST', {}));
+}
+
+export function verifyTwoFactorLease(
+  lease: string,
+  intentDigest: string,
+): Promise<{ readonly ok: boolean }> {
+  return request('/api/2fa/leases/verify', jsonInit('POST', { lease, intentDigest }));
 }

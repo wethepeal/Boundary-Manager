@@ -727,3 +727,204 @@ describe('M4 软件禁用配置保存与 daemon 同步', () => {
     expect(body.reason).toContain('守护进程未运行');
   });
 });
+
+describe('M5 加密库 / 2FA 配置保存、代理路由与 W8 鉴权', () => {
+  function vaultBoundaryConfig(): BoundaryConfig {
+    return {
+      version: 1,
+      profile: 'm5-vault',
+      target: 'dsh',
+      guard: {
+        defaults: { unmatched: 'allow', degradedMode: 'allow' },
+        rules: [],
+        execAllowlist: [],
+      },
+      vault: {
+        mode: 'whitelist',
+        allowUse: true,
+        readRequiresTwoFactor: true,
+        rules: [
+          { id: 'vault-allow-api', name: 'API_KEY', mode: 'allow', actions: ['read', 'use'] },
+        ],
+      },
+      twoFactor: { challengeTtlMs: 120000, readLeaseTtlMs: 30000 },
+      features: {
+        guard: true,
+        net: false,
+        app: false,
+        vault: true,
+        twoFactor: true,
+        scan: false,
+      },
+    };
+  }
+
+  it('保存含 vault/twoFactor 的配置后 best-effort 同步到 bmd 的 /v1/vault/config', async () => {
+    const studio = await startStudio();
+    const fake = await startFakeNetDaemon();
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port: fake.port,
+      token: fake.token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const desired = vaultBoundaryConfig();
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: desired },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.vaultSync).toMatchObject({ status: 'synced' });
+    const request = fake.requests.find((item) => item.url === '/v1/vault/config');
+    expect(request).toMatchObject({
+      method: 'PUT',
+      authorization: `Bearer ${fake.token}`,
+    });
+    expect(request?.body).toEqual({
+      vault: desired.vault,
+      twoFactor: desired.twoFactor,
+      features: { vault: true, twoFactor: true },
+    });
+    const saved = loadBoundaryConfigFile(studio.configPath);
+    expect(saved.features?.vault).toBe(true);
+    expect(saved.features?.twoFactor).toBe(true);
+    expect(saved.vault).toEqual(desired.vault);
+    expect(saved.twoFactor).toEqual(desired.twoFactor);
+  });
+
+  it('daemon 未运行时仍保存配置，vaultSync 返回可见的未同步提示', async () => {
+    const studio = await startStudio();
+    const { cookie } = await login(studio);
+    const response = await httpCall(`${studio.baseUrl}/api/config`, {
+      method: 'PUT',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { config: vaultBoundaryConfig() },
+    });
+    expect(response.status).toBe(200);
+    const body = JSON.parse(response.body);
+    expect(body.vaultSync).toMatchObject({ status: 'unavailable' });
+    expect(body.vaultSync.message).toContain('守护进程未运行');
+  });
+
+  it('新增 vault / 2FA 路由仍受 W8 鉴权保护（未认证 401）', async () => {
+    const studio = await startStudio();
+    const paths = [
+      '/api/vault/status',
+      '/api/vault/entries',
+      '/api/2fa/status',
+      '/api/2fa/challenges',
+    ];
+    for (const path of paths) {
+      const response = await httpCall(`${studio.baseUrl}${path}`);
+      expect(response.status, path).toBe(401);
+      expect(errorCode(response.body), path).toBe('BM_UNAUTHORIZED');
+    }
+    const postResponse = await httpCall(`${studio.baseUrl}/api/vault/entries`, {
+      method: 'POST',
+      headers: { Origin: studio.baseUrl },
+      body: { name: 'X', value: 'v' },
+    });
+    expect(postResponse.status).toBe(401);
+    const { cookie } = await login(studio);
+    const unavailable = await httpCall(`${studio.baseUrl}/api/vault/entries`, {
+      headers: { Cookie: cookie },
+    });
+    expect(unavailable.status).toBe(503);
+    expect(errorCode(unavailable.body)).toBe('BM_DAEMON_UNAVAILABLE');
+  });
+
+  it('代理 /api/vault/entries 与 /api/2fa/challenges（含过期状态）并透传 daemon 错误', async () => {
+    const studio = await startStudio();
+    const token = 'fake-vault-daemon-token';
+    const requests: Array<{ method?: string; url?: string; authorization?: string }> = [];
+    const fake = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk: Buffer) => chunks.push(chunk));
+      req.on('end', () => {
+        requests.push({
+          method: req.method,
+          url: req.url,
+          authorization: req.headers.authorization,
+        });
+        let payload: unknown = { error: { code: 'BM_NOT_FOUND', message: 'not found' } };
+        let status = 404;
+        if (req.url === '/v1/vault/entries') {
+          status = 200;
+          payload = {
+            entries: [
+              {
+                name: 'API_KEY',
+                purpose: 'deploy',
+                tags: [],
+                version: 2,
+                createdAt: '2026-12-15T00:00:00.000Z',
+                updatedAt: '2026-12-15T01:00:00.000Z',
+              },
+            ],
+          };
+        } else if (req.url === '/v1/2fa/challenges') {
+          status = 200;
+          payload = {
+            challenges: [
+              {
+                id: 'bmch-expired',
+                intentDigest: 'sha256:abc',
+                nonce: 'n',
+                status: 'expired',
+                createdAt: '2026-12-15T00:00:00.000Z',
+                expiresAt: '2026-12-15T00:02:00.000Z',
+                scopeKey: 'test:demo',
+              },
+            ],
+          };
+        } else if (req.url === '/v1/2fa/challenges/missing/approve') {
+          status = 404;
+          payload = { error: { code: 'BM_CHALLENGE_NOT_FOUND', message: '未找到挑战' } };
+        } else if (req.url === '/v1/vault/status') {
+          status = 200;
+          payload = { ok: true, module: 'vault' };
+        }
+        res.writeHead(status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(payload));
+      });
+    });
+    servers.push(fake);
+    await new Promise<void>((resolveListen) => fake.listen(0, '127.0.0.1', resolveListen));
+    const address = fake.address();
+    const port = typeof address === 'object' && address !== null ? address.port : 0;
+    writeRuntime(studio.dataDir, {
+      pid: process.pid,
+      port,
+      token,
+      startedAt: new Date().toISOString(),
+      protocolVersion: 1,
+    });
+    const { cookie } = await login(studio);
+    const entriesResponse = await httpCall(`${studio.baseUrl}/api/vault/entries`, {
+      headers: { Cookie: cookie },
+    });
+    expect(entriesResponse.status).toBe(200);
+    const entriesBody = JSON.parse(entriesResponse.body);
+    expect(entriesBody.entries[0]).toMatchObject({ name: 'API_KEY', version: 2 });
+    expect(entriesResponse.body).not.toContain('"value"');
+
+    const challengesResponse = await httpCall(`${studio.baseUrl}/api/2fa/challenges`, {
+      headers: { Cookie: cookie },
+    });
+    expect(challengesResponse.status).toBe(200);
+    expect(JSON.parse(challengesResponse.body).challenges[0].status).toBe('expired');
+
+    const deniedResponse = await httpCall(`${studio.baseUrl}/api/2fa/challenges/missing/approve`, {
+      method: 'POST',
+      headers: { Cookie: cookie, Origin: studio.baseUrl },
+      body: { method: 'confirm' },
+    });
+    expect(deniedResponse.status).toBe(404);
+    expect(errorCode(deniedResponse.body)).toBe('BM_CHALLENGE_NOT_FOUND');
+    expect(requests.every((request) => request.authorization === `Bearer ${token}`)).toBe(true);
+  });
+});

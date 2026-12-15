@@ -42,17 +42,17 @@ const FEATURE_CARDS: readonly FeatureCardModel[] = [
     id: 'vault',
     title: '加密库',
     description: 'KEK / DEK 分层与 AES-256-GCM，注入式执行，明文不出守护进程。',
-    stage: 'M5 · 后续里程碑',
-    dependencies: '2FA · MCP 工具面',
-    available: false,
+    stage: 'M5 · 已实现',
+    dependencies: '2FA · bmd MCP 工具面',
+    available: true,
   },
   {
     id: 'twoFactor',
     title: '双认证',
     description: 'TOTP 挑战与一次性 lease，绑定 intentDigest，批准动作也留证。',
-    stage: 'M5 · 后续里程碑',
+    stage: 'M5 · 已实现',
     dependencies: '加密库 · bmd',
-    available: false,
+    available: true,
   },
   {
     id: 'scan',
@@ -100,18 +100,31 @@ export function OverviewPage({
   const guardEnabled = config.features?.guard !== false;
   const netEnabled = config.features?.net === true;
   const appEnabled = config.features?.app === true;
+  const vaultEnabled = config.features?.vault === true;
+  const twoFactorEnabled = config.features?.twoFactor === true;
   const rules = config.guard.rules ?? [];
   const allowlist = config.guard.execAllowlist ?? [];
   const shellEntries = allowlist.filter((entry) => entry.isShell === true);
 
   const toggleFeature = useCallback(
-    async (id: 'guard' | 'net' | 'app') => {
+    async (id: 'guard' | 'net' | 'app' | 'vault' | 'twoFactor') => {
       setSavingFeature(true);
       setFeatureError(null);
       try {
-        const enabled = id === 'guard' ? guardEnabled : id === 'net' ? netEnabled : appEnabled;
+        const enabled =
+          id === 'guard'
+            ? guardEnabled
+            : id === 'net'
+              ? netEnabled
+              : id === 'app'
+                ? appEnabled
+                : id === 'vault'
+                  ? vaultEnabled
+                  : twoFactorEnabled;
         const next: BoundaryConfig = {
           ...config,
+          ...(id === 'vault' && config.vault === undefined ? { vault: {} } : {}),
+          ...(id === 'twoFactor' && config.twoFactor === undefined ? { twoFactor: {} } : {}),
           features: { ...(config.features ?? {}), [id]: !enabled },
         };
         const response = await saveConfig(next);
@@ -128,6 +141,12 @@ export function OverviewPage({
         ) {
           setFeatureError(response.appSync.message);
         }
+        if (
+          response.vaultSync !== undefined &&
+          (response.vaultSync.status === 'failed' || response.vaultSync.status === 'unavailable')
+        ) {
+          setFeatureError(response.vaultSync.message);
+        }
       } catch (error) {
         setFeatureError(
           error instanceof StudioApiError
@@ -142,7 +161,7 @@ export function OverviewPage({
         setSavingFeature(false);
       }
     },
-    [appEnabled, config, guardEnabled, netEnabled, onConfigChange],
+    [appEnabled, config, guardEnabled, netEnabled, onConfigChange, twoFactorEnabled, vaultEnabled],
   );
 
   return (
@@ -290,13 +309,19 @@ export function OverviewPage({
             const isGuard = feature.id === 'guard';
             const isNet = feature.id === 'net';
             const isApp = feature.id === 'app';
+            const isVault = feature.id === 'vault';
+            const isTwoFactor = feature.id === 'twoFactor';
             const checked = isGuard
               ? guardEnabled
               : isNet
                 ? netEnabled
                 : isApp
                   ? appEnabled
-                  : false;
+                  : isVault
+                    ? vaultEnabled
+                    : isTwoFactor
+                      ? twoFactorEnabled
+                      : false;
             return (
               <article
                 className={`bm-feature-card${feature.available ? ' bm-feature-card--wide' : ''}`}
@@ -318,6 +343,8 @@ export function OverviewPage({
                       if (isGuard) void toggleFeature('guard');
                       else if (isNet) void toggleFeature('net');
                       else if (isApp) void toggleFeature('app');
+                      else if (isVault) void toggleFeature('vault');
+                      else if (isTwoFactor) void toggleFeature('twoFactor');
                     }}
                   >
                     <span>{checked ? '已启用' : feature.available ? '已停用' : '不可用'}</span>

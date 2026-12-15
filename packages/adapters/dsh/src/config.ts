@@ -3,6 +3,7 @@ import YAML from 'yaml';
 import { validateAppPolicy } from '@boundary-manager/app';
 import { validateGuardPolicy, type GuardPolicyConfig } from '@boundary-manager/guard';
 import { validateNetPolicy } from '@boundary-manager/net';
+import { validateTwoFactorPolicy, validateVaultPolicy } from '@boundary-manager/vault';
 import {
   BoundaryConfigError,
   DSH_DEFAULT_PACKAGE_VERSION,
@@ -77,6 +78,12 @@ export function validateBoundaryConfig(input: unknown): BoundaryConfigIssue[] {
   }
   if (input.app !== undefined) {
     issues.push(...validateAppPolicy(input.app));
+  }
+  if (input.vault !== undefined) {
+    issues.push(...validateVaultPolicy(input.vault));
+  }
+  if (input.twoFactor !== undefined) {
+    issues.push(...validateTwoFactorPolicy(input.twoFactor));
   }
 
   if (input.artifact !== undefined) {
@@ -190,11 +197,18 @@ export function validateBoundaryConfig(input: unknown): BoundaryConfigIssue[] {
             message: `${feature} 必须是布尔值`,
           });
         }
-        if (value === true && feature !== 'guard' && feature !== 'net' && feature !== 'app') {
+        if (
+          value === true &&
+          feature !== 'guard' &&
+          feature !== 'net' &&
+          feature !== 'app' &&
+          feature !== 'vault' &&
+          feature !== 'twoFactor'
+        ) {
           issues.push({
             code: 'BM_FEATURE_NOT_IMPLEMENTED',
             path: `config.features.${feature}`,
-            message: `${feature} 在 M2 尚未实现（不要提前开启 M3+ 功能）`,
+            message: `${feature} 尚未实现（当前支持 guard / net / app / vault / twoFactor）`,
           });
         }
       }
@@ -294,6 +308,8 @@ export function resolveBoundaryConfig(config: BoundaryConfig): ResolvedBoundaryC
     },
     ...(config.net === undefined ? {} : { net: config.net }),
     ...(config.app === undefined ? {} : { app: config.app }),
+    ...(config.vault === undefined ? {} : { vault: config.vault }),
+    ...(config.twoFactor === undefined ? {} : { twoFactor: config.twoFactor }),
     artifact: {
       packageVersion: config.artifact?.packageVersion ?? DSH_DEFAULT_PACKAGE_VERSION,
       includeOfflineSnapshot: config.artifact?.includeOfflineSnapshot !== false,

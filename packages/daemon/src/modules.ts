@@ -13,3 +13,5 @@ import { netDaemonModule } from '@boundary-manager/net/daemon';
 daemonModules.push(netDaemonModule);
 import { appDaemonModule } from '@boundary-manager/app/daemon';
 daemonModules.push(appDaemonModule);
+import { vaultDaemonModule } from '@boundary-manager/vault/daemon';
+daemonModules.push(vaultDaemonModule);

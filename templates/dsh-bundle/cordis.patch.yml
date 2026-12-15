@@ -3,6 +3,24 @@
     - id: boundary-shield-dsh
       name: '@boundary-manager/shield-dsh'
       config: {}
-# M5 placeholder: once the daemon exposes an MCP endpoint, insert a
-# @deepseek-ai/dsh-mcp-client row with serverName boundary-manager.
-# M2 intentionally ships no active MCP row so the bundle never mounts a dead server.
+    # MCP client row: the stdio bridge discovers bmd's random port + bearer token
+    # from runtime.json on every request. The bridge source is inlined by the
+    # generator so no machine-specific path or extra process needs declaring.
+    - id: boundary-manager-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: boundary-manager
+        transport: stdio
+        command: !!js process.execPath
+        env:
+          ELECTRON_RUN_AS_NODE: '1'
+        args:
+          - '--input-type=commonjs'
+          - '-e'
+          - __MCP_BRIDGE_SOURCE__
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          initialDelayMs: 500
+          maxDelayMs: 30000
+          maxAttempts: 10

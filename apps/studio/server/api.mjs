@@ -541,6 +541,121 @@ async function syncAppSectionToDaemon(config, dataDir) {
   }
 }
 
+async function syncVaultSectionToDaemon(config, dataDir) {
+  const features = config?.features ?? {};
+  const hasVault =
+    config?.vault !== undefined ||
+    config?.twoFactor !== undefined ||
+    features.vault === true ||
+    features.twoFactor === true;
+  if (!hasVault) {
+    return { status: 'skipped', message: '配置中没有 vault / twoFactor 段，无需同步到 bmd。' };
+  }
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    return {
+      status: 'unavailable',
+      message: '加密库配置已保存，但守护进程未运行，未同步到 bmd。启动 bmd 后请重新保存配置。',
+    };
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${runtime.port}/v1/vault/config`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${runtime.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        vault: config.vault ?? {},
+        twoFactor: config.twoFactor ?? {},
+        features: {
+          vault: features.vault === true,
+          twoFactor: features.twoFactor === true,
+        },
+      }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const payload = await response.json();
+        const issueText =
+          Array.isArray(payload?.issues) && payload.issues.length > 0
+            ? payload.issues
+                .map((issue) => `${issue.path ?? 'vault'} ${issue.message ?? ''}`.trim())
+                .join('；')
+            : '';
+        detail =
+          typeof payload?.error?.message === 'string' && payload.error.message !== ''
+            ? payload.error.message
+            : issueText;
+      } catch {
+        // 保留 HTTP 状态码提示即可。
+      }
+      return {
+        status: 'failed',
+        message: `加密库配置已保存，但同步到 bmd 失败（HTTP ${response.status}）${
+          detail === '' ? '。' : `：${detail}`
+        }`,
+      };
+    }
+    return { status: 'synced', message: '加密库与 2FA 配置已同步到运行中的 bmd。' };
+  } catch (error) {
+    return {
+      status: 'failed',
+      message: `加密库配置已保存，但无法连接 bmd：${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
+async function proxyDaemonJson(res, dataDir, method, path, body, timeoutMs = 8000) {
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    sendJson(res, 503, {
+      error: { code: 'BM_DAEMON_UNAVAILABLE', message: '守护进程未运行' },
+    });
+    return;
+  }
+  let response;
+  try {
+    response = await fetch(`http://127.0.0.1:${runtime.port}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${runtime.token}`,
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    sendJson(res, 502, {
+      error: {
+        code: 'BM_DAEMON_UNREACHABLE',
+        message: `无法连接 bmd：${error instanceof Error ? error.message : String(error)}`,
+      },
+    });
+    return;
+  }
+  let payload;
+  try {
+    const text = await response.text();
+    payload = text === '' ? undefined : JSON.parse(text);
+  } catch {
+    payload = undefined;
+  }
+  if (payload === undefined) {
+    if (response.ok) sendJson(res, response.status, {});
+    else
+      sendJson(res, response.status, {
+        error: { code: 'BM_DAEMON_ERROR', message: `bmd 返回 HTTP ${response.status}` },
+      });
+    return;
+  }
+  sendJson(res, response.status, payload);
+}
+
 async function requestDaemonJson(dataDir, method, path, options = {}) {
   const runtime = readRuntime(dataDir);
   if (runtime === undefined) {
@@ -966,7 +1081,8 @@ export function createStudioApi(options) {
         writeConfig(configPath, body.config);
         const netSync = await syncNetSectionToDaemon(body.config, dataDir);
         const appSync = await syncAppSectionToDaemon(body.config, dataDir);
-        sendJson(res, 200, { config: body.config, path: configPath, netSync, appSync });
+        const vaultSync = await syncVaultSectionToDaemon(body.config, dataDir);
+        sendJson(res, 200, { config: body.config, path: configPath, netSync, appSync, vaultSync });
         return true;
       }
 
@@ -1178,6 +1294,103 @@ export function createStudioApi(options) {
         });
         const verification = verifyEvidenceBundle(outDir);
         sendJson(res, 200, { result, verification, outDir });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/vault/status') {
+        await proxyDaemonJson(res, dataDir, 'GET', '/v1/vault/status');
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/vault/entries') {
+        await proxyDaemonJson(res, dataDir, 'GET', '/v1/vault/entries');
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/vault/entries') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/vault/entries', body ?? {});
+        return true;
+      }
+
+      if (
+        method === 'POST' &&
+        (url.pathname === '/api/vault/entries/delete' ||
+          url.pathname === '/api/vault/entries/purge' ||
+          url.pathname === '/api/vault/entries/rotate')
+      ) {
+        const body = await readJsonBody(req);
+        const suffix = url.pathname.slice('/api/vault/entries/'.length);
+        await proxyDaemonJson(res, dataDir, 'POST', `/v1/vault/entries/${suffix}`, body ?? {});
+        return true;
+      }
+
+      if (method === 'GET' && /^\/api\/vault\/entries\/[^/]+\/versions$/.test(url.pathname)) {
+        const name = url.pathname.split('/')[4] ?? '';
+        await proxyDaemonJson(
+          res,
+          dataDir,
+          'GET',
+          `/v1/vault/entries/${encodeURIComponent(decodeURIComponent(name))}/versions`,
+        );
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/vault/use') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/vault/use', body ?? {}, 130_000);
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/vault/read') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/vault/read', body ?? {});
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/2fa/status') {
+        await proxyDaemonJson(res, dataDir, 'GET', '/v1/2fa/status');
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/2fa/totp/enroll') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/2fa/totp/enroll', body ?? {});
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/2fa/challenges') {
+        await proxyDaemonJson(res, dataDir, 'GET', '/v1/2fa/challenges');
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/2fa/challenges') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/2fa/challenges', body ?? {});
+        return true;
+      }
+
+      if (
+        method === 'POST' &&
+        /^\/api\/2fa\/challenges\/[^/]+\/(?:approve|deny)$/.test(url.pathname)
+      ) {
+        const parts = url.pathname.split('/');
+        const id = decodeURIComponent(parts[4] ?? '');
+        const action = parts[5] ?? '';
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(
+          res,
+          dataDir,
+          'POST',
+          `/v1/2fa/challenges/${encodeURIComponent(id)}/${action}`,
+          body ?? {},
+        );
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/2fa/leases/verify') {
+        const body = await readJsonBody(req);
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/2fa/leases/verify', body ?? {});
         return true;
       }
 

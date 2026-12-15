@@ -1,6 +1,7 @@
 import type { PolicySnapshot } from '@boundary-manager/core';
 import type { AppPolicyConfig } from '@boundary-manager/app';
 import type { NetPolicyConfig } from '@boundary-manager/net';
+import type { TwoFactorPolicyConfig, VaultPolicyConfig } from '@boundary-manager/vault';
 import type {
   ExecAllowlistConfigEntry,
   GuardPolicyConfig,
@@ -54,6 +55,8 @@ export interface BoundaryConfig {
   readonly guard: GuardPolicyConfig;
   readonly net?: NetPolicyConfig;
   readonly app?: AppPolicyConfig;
+  readonly vault?: VaultPolicyConfig;
+  readonly twoFactor?: TwoFactorPolicyConfig;
   readonly artifact?: BoundaryArtifactConfig;
   readonly snapshot?: BoundarySnapshotConfig;
   readonly evidence?: BoundaryEvidenceConfig;
@@ -74,6 +77,8 @@ export interface ResolvedBoundaryConfig {
   };
   readonly net?: NetPolicyConfig;
   readonly app?: AppPolicyConfig;
+  readonly vault?: VaultPolicyConfig;
+  readonly twoFactor?: TwoFactorPolicyConfig;
   readonly artifact: {
     readonly packageVersion: string;
     readonly includeOfflineSnapshot: boolean;

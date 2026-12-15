@@ -482,6 +482,21 @@ function normalizeBrowser(
 }
 
 /**
+ * 加密库 MCP 工具名匹配：raw 名（bm.secret.read / bm_secret_read）与经 DSH
+ * 规范化后的公开名（mcp__boundary-manager__bm_secret_read_<12位哈希>）。
+ */
+function secretToolOf(tool: string): 'read' | 'use' | 'list' | undefined {
+  let name = tool;
+  if (name.startsWith('mcp__')) {
+    const split = name.lastIndexOf('__');
+    if (split !== -1) name = name.slice(split + 2);
+  }
+  const withoutHash = name.replace(/_[0-9a-f]{12}$/i, '');
+  const match = /^bm[._]secret[._](read|use|list)$/i.exec(withoutHash);
+  return match?.[1] as 'read' | 'use' | 'list' | undefined;
+}
+
+/**
  * DSH 工具语义映射（§7.1）：
  * read/write/edit/delete/grep/glob/bash/pwsh/web/cua -> NormalizedAction[]。
  */
@@ -491,6 +506,21 @@ export function normalizeDshTool(
   rawContext: DshNormalizeContext = {},
 ): NormalizedAction[] {
   const context = resolveContext(rawContext);
+  const secretTool = secretToolOf(tool);
+  if (secretTool === 'list') return [];
+  if (secretTool === 'read' || secretTool === 'use') {
+    if (!isRecord(args)) return [];
+    return [
+      action(
+        secretTool === 'read' ? 'secret.read' : 'secret.use',
+        [{ type: 'secret', value: String(args.name ?? 'unknown') }],
+        'exact',
+        tool,
+        args,
+        context,
+      ),
+    ];
+  }
   switch (tool) {
     case 'read':
     case 'read_image':
@@ -545,34 +575,6 @@ export function normalizeDshTool(
       return normalizeCua(tool, args, context);
     case 'computer_apps':
       return normalizeCua(tool, args, context);
-    case 'bm.secret.read':
-    case 'bm_secret_read': {
-      if (!isRecord(args)) return [];
-      return [
-        action(
-          'secret.read',
-          [{ type: 'secret', value: String(args.name ?? 'unknown') }],
-          'exact',
-          tool,
-          args,
-          context,
-        ),
-      ];
-    }
-    case 'bm.secret.use':
-    case 'bm_secret_use': {
-      if (!isRecord(args)) return [];
-      return [
-        action(
-          'secret.use',
-          [{ type: 'secret', value: String(args.name ?? 'unknown') }],
-          'exact',
-          tool,
-          args,
-          context,
-        ),
-      ];
-    }
     default:
       if (/^(?:mcp__.+__)?browser_(?:navigate|tabs)$/.test(tool)) {
         return normalizeBrowser(tool, args, context);
