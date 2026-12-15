@@ -20,7 +20,7 @@
 | M4 软件禁用 | W4 | ✅ 已验收 | 2026-12-15 | 通过（附 F-10 非阻塞观察项） | commit `af41b0f` + lead 修复 `994f910`；373 tests / 31 files；AC-A-1…5；Windows 真机 `app sample` 352 进程/10.6ms、`app list` 626 应用；Studio 软件禁用页渲染正常；本地 verify 连续 2 次全绿 |
 | M5 加密库 + 2FA | W5 | ✅ 已验收 | 2026-12-15 | 通过（真实 DSH 内 MCP/2FA 端到端随 F-7 后置；TOTP 真机流程仅单测） | commit `bb2a457`；431 tests / 39 files；真实 DPAPI + 注入 + 2FA 读 + 租约一次性 + 脱敏 + 无明文落盘 + 换 KEK 拒解实测；CI success（`3cc9312`）；tag `m5` |
 | M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI success（`692fede`）；tag `m6` |
-| M7 硬化与交付 | W7 | ✅ 已验收 | 2026-12-16 | 通过（红队 13/14 被拦或明确记为已知洞；新发现 F-12/F-13 记入 §3.1 收尾） | commit `8522e7f`；522 tests / 56 files；`docs/{E2E-DSH,INSTALL,M7-DELIVERY,OFFLINE-REVIEW,PERFORMANCE,REDTEAM}.md`；lead 复跑 bench 四项全 PASS（策略 p95 0.323ms、端到端 p95 0.514ms、daemon 内存 61.83MB、启动 305.58ms）；核对 live `web` profile 无 shield、`w7e2e/w7rollback/w7probe` 已清理、Startup 无残留自启项；F-1/F-7/F-10/F-11 收口；tag `m7` |
+| M7 硬化与交付 | W7 | ✅ 已验收 | 2026-12-16 | 通过（红队 13/14 被拦或明确记为已知洞；新发现 F-12/F-13 记入 §3.1 收尾） | commit `8522e7f`；522 tests / 56 files；`docs/{E2E-DSH,INSTALL,M7-DELIVERY,OFFLINE-REVIEW,PERFORMANCE,REDTEAM}.md`；lead 复跑 bench 四项全 PASS（策略 p95 0.323ms、端到端 p95 0.514ms、daemon 内存 61.83MB、启动 305.58ms）；核对 live `web` profile 无 shield、`w7e2e/w7rollback/w7probe` 已清理、Startup 无残留自启项；F-1/F-7/F-10/F-11 收口；lead CI 修复 `9b1d40e`（8.3 短名模拟用例仅 Windows 运行）；CI success（`9b1d40e`）；tag `m7` |
 
 ---
 
