@@ -34,8 +34,8 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 - M4 ✅（tag `m4`）：软件禁用已验收；F-10 见 `docs/PROGRESS.md` §3.1。
 - M5 ✅（tag `m5`）：加密库 + 双因素认证已验收（后置项见 `docs/PROGRESS.md` §3.1）。
 - M6 ✅（tag `m6`）：项目脱敏扫描已验收（后置项见 `docs/PROGRESS.md` §3.1）。
-- M7 ✅（tag `m7`）：硬化与交付已验收；F-1/F-7/F-10/F-11 已收口，新增 F-12/F-13 待 W2/W1 小补丁。
-- 收尾：F-13（W1 证据包空洞/缓解口径）、F-12（W2 解析误报）、W9（M2.6 按需）；之后 W0 出总验收报告。
+- M7 ✅（tag `m7`）：硬化与交付已验收；F-1/F-7/F-10/F-11 已收口，F-12/F-13 已收尾。
+- 收尾：F-12（W2）/F-13（W1）均已收口；使用指南已产出（`docs/USER-GUIDE.md`、`docs/TESTER-GUIDE.md`）；W0 待修订计划书 §9.4 与出总验收报告；W9（M2.6）按需。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 
@@ -58,4 +58,6 @@ Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙
 | `docs/PROJECT-PLAN.md` | 需求、架构、验收标准、里程碑（唯一来源） |
 | `docs/WORKSTREAMS.md` | 会话分工、目录所有权、启动卡（开工必读） |
 | `docs/PROGRESS.md` | 进度与验收台账（lead 维护；功能会话只读） |
+| `docs/USER-GUIDE.md` | 生产环境用户使用指南（给日常使用者） |
+| `docs/TESTER-GUIDE.md` | 开发/验收测试者指南（手工测试、隔离环境、CLI） |
 | `README.md` | 项目简介 |

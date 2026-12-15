@@ -67,8 +67,8 @@
 | F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | **移交 W9（可选，改 index.html 加 favicon）** | 低 |
 | F-10 | `app` 后台监控默认 `monitor=true`：全新数据目录下 bmd 在「功能未启用、未做过配置同步」时也会每 2s 采样（Studio 页却写「features.app=false：bmd 也不会启动进程采样」；沙箱下表现为持续 `spawn EPERM` warn）。经 Studio 保存后会被同步为 `monitor=false`，所以仅初始态不一致 | **W7 收口**：daemon 初始缺省 `monitor=false`，或启动时按配置功能开关同步，或修正 Studio 文案（预授权 `packages/app/src/{config,daemon}.ts` 及测试） | ✅ 已解决（W7 `8522e7f`：无 `app-policy.json` 时默认 `monitor=false`；显式同步后恢复；`packages/app/test/daemon.test.ts` 覆盖） |
 | F-11 | 真实 DSH 内 `bm.secret.*` MCP 工具与 2FA 交互的端到端未验证（MCP stdio 桥随产物下发、读取 runtime.json；本机实测停留在 daemon `/mcp` 之外与单元/集成测试层） | 随 F-7 后置 M7 或用户真实安装一次补证（**W7 收口**） | ✅ 已实测（W7 `8522e7f`；`docs/E2E-DSH.md` §5：DSH 内 `bm.secret.list/read` → 2FA 挑战 → TOTP 批准 → lease 读取成功；注意：lease 需人工回填、默认 30s TTL 偏紧，测试调到 300s） |
-| F-12 | W7 红队新发现的解析误报 bug：`parseShellCommand` 把非命令头的非选项 token 一律当路径（`Get-Content -Encoding UTF8 <allowed>` 额外产生 `fs.read work/utf8`，`-TotalCount 1` 同理）；默认拒绝策略下可能误拒正常命令、增加审计噪声 | **交 W2 小补丁**：`packages/adapters/dsh/src/normalize.ts` 跳过已知选项值/只解析路径参数位置，补回归测试；见 `docs/REDTEAM.md` 发现 F1 | 开放（不阻塞 M7 验收） |
-| F-13 | 证据包/计划书的「已知洞 + 缓解」与实际覆盖不一致（W7 红队发现）：① `encoded-or-obfuscated-access` 的「高熵串检测 + 行为序列」未接入 shell/热路径；② `third-party-cli-exfiltration` 的「出站检测」只覆盖浏览器/CDP，shell CLI 不产生 net 动作；③ `plugin-or-profile-tampering` 的「安装时写入文件哈希、启动自检、变更告警」未找到启动自检/告警实现（安装脚本只有产物完整性预检与幂等）；④ `shell-arbitrary-command` 的「金丝雀告警」未检索到实现；⑤ 新已知洞 `rt-env-file-rename`、`rt-payment-form-encoding`（以及配置局限 `rt-hash-only-repackage`）尚未进 `KNOWN_GAPS`/declaration | **交 W1 小补丁**：按源码核实后修订 `KNOWN_GAPS` 的 `mitigation` 文案，并**按 lead 决定把上述 3 个 rt-* 纳入 KNOWN_GAPS**，同步 evidence 测试与 `docs/OFFLINE-REVIEW.md`；W0 同步修订 `docs/PROJECT-PLAN.md` §9.4 与总验收报告口径 | 开放（合规口径，优先） |
+| F-12 | W7 红队新发现的解析误报 bug：`parseShellCommand` 把非命令头的非选项 token 一律当路径（`Get-Content -Encoding UTF8 <allowed>` 额外产生 `fs.read work/utf8`，`-TotalCount 1` 同理）；默认拒绝策略下可能误拒正常命令、增加审计噪声 | **交 W2 小补丁**：`packages/adapters/dsh/src/normalize.ts` 跳过已知选项值/只解析路径参数位置，补回归测试；见 `docs/REDTEAM.md` 发现 F1 | ✅ 已收口（W2 `9414879`；`adapter.test.ts`「已知取值选项的值不产生伪路径」+ 红队 F1 回归；527 tests 全绿） |
+| F-13 | 证据包/计划书的「已知洞 + 缓解」与实际覆盖不一致（W7 红队发现）：① `encoded-or-obfuscated-access` 的「高熵串检测 + 行为序列」未接入 shell/热路径；② `third-party-cli-exfiltration` 的「出站检测」只覆盖浏览器/CDP，shell CLI 不产生 net 动作；③ `plugin-or-profile-tampering` 的「安装时写入文件哈希、启动自检、变更告警」未找到启动自检/告警实现（安装脚本只有产物完整性预检与幂等）；④ `shell-arbitrary-command` 的「金丝雀告警」未检索到实现；⑤ 新已知洞 `rt-env-file-rename`、`rt-payment-form-encoding`（以及配置局限 `rt-hash-only-repackage`）尚未进 `KNOWN_GAPS`/declaration | **交 W1 小补丁**：按源码核实后修订 `KNOWN_GAPS` 的 `mitigation` 文案，并**按 lead 决定把上述 3 个 rt-* 纳入 KNOWN_GAPS**，同步 evidence 测试与 `docs/OFFLINE-REVIEW.md`；W0 同步修订 `docs/PROJECT-PLAN.md` §9.4 与总验收报告口径 | ✅ 已收口（W1 `94cbcb7`：KNOWN_GAPS 9 项、mitigation 按实际改写；证据包测试 + CLI e2e 更新；527 tests 全绿）；W0 仍需修订计划书 §9.4 |
 
 ### 3.2 增量任务（非里程碑补丁）
 
@@ -135,4 +135,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**当前待办（收尾）**：W7 已验收，M0–M7 主体完成。剩余：**F-13（W1，证据包空洞/缓解口径修订）**、**F-12（W2，解析误报小补丁）**；之后由 W0 修订 `PROJECT-PLAN.md` §9.4 并出总验收报告。**M2.6/W9 前端打磨（AC-U-1…4、F-9）** 仍为按需可选，不阻塞交付。
+**当前待办**：F-12/F-13 已收口；两本使用指南已产出（`docs/USER-GUIDE.md` 生产用户、`docs/TESTER-GUIDE.md` 测试者）。W0 待修订 `PROJECT-PLAN.md` §9.4 并出总验收报告；**M2.6/W9 前端打磨（AC-U-1…4、F-9）** 仍为按需可选，不阻塞交付。

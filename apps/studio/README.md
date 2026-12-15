@@ -64,4 +64,4 @@ node apps\cli\dist\index.js studio --help
 
 ## 与 DSH profile 的边界
 
-Studio 不修改 DSH profile，也不接触 DSH 插件安装目录。真实安装由 `bm build` 产物中的 `install.ps1` 或 DSH 的 Plugins 页面完成。插件验签密钥只存在本机 bmd 数据目录，不会写入 Studio 配置、产物或 manifest。
+Studio 不修改 DSH profile，也不接触 DSH 插件安装目录。真实安装由 `scripts/install.mjs` 完成（见 [`docs/INSTALL.md`](../../docs/INSTALL.md)）。插件验签密钥只存在本机 bmd 数据目录，不会写入 Studio 配置、产物或 manifest。
