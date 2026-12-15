@@ -1,5 +1,12 @@
 import type { NetPolicyConfig } from '@boundary-manager/net';
 import type { AppPolicyConfig } from '@boundary-manager/app';
+import type {
+  ScanLevel,
+  ScanPolicyConfig,
+  ScanProgress,
+  ScanReport,
+  ScanSummary,
+} from '@boundary-manager/scan';
 import type { TwoFactorPolicyConfig, VaultPolicyConfig } from '@boundary-manager/vault';
 import type {
   ApiIssue,
@@ -53,12 +60,20 @@ export interface SaveConfigResponse extends ConfigResponse {
   readonly netSync?: NetSyncResult;
   readonly appSync?: AppSyncResult;
   readonly vaultSync?: VaultSyncResult;
+  readonly scanSync?: ScanSyncResult;
 }
 
 export type VaultSyncStatus = 'synced' | 'skipped' | 'unavailable' | 'failed';
 
 export interface VaultSyncResult {
   readonly status: VaultSyncStatus;
+  readonly message: string;
+}
+
+export type ScanSyncStatus = 'synced' | 'skipped' | 'unavailable' | 'failed';
+
+export interface ScanSyncResult {
+  readonly status: ScanSyncStatus;
   readonly message: string;
 }
 
@@ -95,6 +110,18 @@ export function configWithVaultEnabled(
       vault: true,
       ...(options.twoFactor === true ? { twoFactor: true } : {}),
     },
+  };
+}
+
+/** 保存扫描配置时启用 features.scan；否则 Studio 概览卡片与配置状态不一致。 */
+export function configWithScanEnabled(
+  config: BoundaryConfig,
+  scan: ScanPolicyConfig,
+): BoundaryConfig {
+  return {
+    ...config,
+    scan,
+    features: { ...(config.features ?? {}), scan: true },
   };
 }
 
@@ -598,4 +625,94 @@ export function verifyTwoFactorLease(
   intentDigest: string,
 ): Promise<{ readonly ok: boolean }> {
   return request('/api/2fa/leases/verify', jsonInit('POST', { lease, intentDigest }));
+}
+
+export interface ScanRunSummaryView {
+  readonly id: string;
+  readonly root: string;
+  readonly status: 'running' | 'completed' | 'cancelled' | 'failed';
+  readonly createdAt: string;
+  readonly startedAt: string;
+  readonly finishedAt?: string;
+  readonly showSecrets: boolean;
+  readonly historyRequested: boolean;
+  readonly progress: ScanProgress;
+  readonly error?: string;
+  readonly summary?: ScanSummary;
+  readonly report?: ScanReport;
+}
+
+export interface ScanStatusResponse {
+  readonly available: boolean;
+  readonly status?: {
+    readonly ok: boolean;
+    readonly module: 'scan';
+    readonly rulesVersion: string;
+    readonly ruleCount: number;
+    readonly rules: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly category: string;
+      readonly level: ScanLevel;
+      readonly kind: string;
+    }[];
+    readonly config: ScanPolicyConfig;
+    readonly features: { readonly scan: boolean };
+    readonly configPath: string | null;
+    readonly activeRuns: number;
+    readonly totalRuns: number;
+  };
+  readonly reason?: string;
+}
+
+export interface ScanRunsResponse {
+  readonly runs: readonly ScanRunSummaryView[];
+}
+
+export interface ScanRunResponse {
+  readonly run: ScanRunSummaryView;
+}
+
+export interface ScanReportResponse {
+  readonly format: 'json' | 'md' | 'sarif';
+  readonly content: string;
+}
+
+export function getScanStatus(): Promise<ScanStatusResponse> {
+  return request<ScanStatusResponse>('/api/scan/status');
+}
+
+export function listScanRuns(): Promise<ScanRunsResponse> {
+  return request<ScanRunsResponse>('/api/scan/runs');
+}
+
+export function startScanRun(input: {
+  readonly path: string;
+  readonly showSecrets?: boolean;
+  readonly confirmShowSecrets?: boolean;
+  readonly history?: boolean;
+  readonly minLevel?: ScanLevel;
+}): Promise<ScanRunResponse> {
+  return request<ScanRunResponse>('/api/scan/runs', jsonInit('POST', input));
+}
+
+export function getScanRun(id: string): Promise<ScanRunResponse> {
+  return request<ScanRunResponse>(`/api/scan/runs/${encodeURIComponent(id)}`);
+}
+
+export function cancelScanRun(id: string): Promise<ScanRunResponse> {
+  return request<ScanRunResponse>(
+    `/api/scan/runs/${encodeURIComponent(id)}/cancel`,
+    jsonInit('POST', {}),
+  );
+}
+
+export function getScanReport(
+  id: string,
+  format: 'json' | 'md' | 'sarif',
+): Promise<ScanReportResponse> {
+  return request<ScanReportResponse>(
+    `/api/scan/runs/${encodeURIComponent(id)}/report`,
+    jsonInit('POST', { format }),
+  );
 }

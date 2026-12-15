@@ -141,11 +141,12 @@ describe('M5 加密库/2FA 接入 adapter-dsh（配置 → 编译 → 快照 →
     }
     expect(twoFactorIssues.map((issue) => issue.path)).toContain('twoFactor.challengeTtlMs');
 
+    // scan 在 M6 已实现：features.scan=true 合法。
     const scanIssues = validateBoundaryConfig({
       ...valid,
       features: { ...valid.features, scan: true },
     });
-    expect(scanIssues.map((issue) => issue.path)).toContain('config.features.scan');
+    expect(scanIssues).toEqual([]);
   });
 
   it('features.vault=true 时编译出 secret 规则；false 时快照不含 secret 规则', () => {

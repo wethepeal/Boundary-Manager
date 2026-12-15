@@ -15,3 +15,5 @@ import { appDaemonModule } from '@boundary-manager/app/daemon';
 daemonModules.push(appDaemonModule);
 import { vaultDaemonModule } from '@boundary-manager/vault/daemon';
 daemonModules.push(vaultDaemonModule);
+import { scanDaemonModule } from '@boundary-manager/scan/daemon';
+daemonModules.push(scanDaemonModule);

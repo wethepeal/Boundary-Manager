@@ -132,6 +132,9 @@ importers:
       '@boundary-manager/policy':
         specifier: workspace:*
         version: link:../../policy
+      '@boundary-manager/scan':
+        specifier: workspace:*
+        version: link:../../scan
       '@boundary-manager/vault':
         specifier: workspace:*
         version: link:../../vault
@@ -242,6 +245,10 @@ importers:
       '@boundary-manager/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@boundary-manager/daemon':
+        specifier: workspace:*
+        version: link:../daemon
 
   packages/vault:
     dependencies:

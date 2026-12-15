@@ -19,6 +19,7 @@
     "@boundary-manager/guard": "workspace:*",
     "@boundary-manager/net": "workspace:*",
     "@boundary-manager/policy": "workspace:*",
+    "@boundary-manager/scan": "workspace:*",
     "@boundary-manager/vault": "workspace:*",
     "yaml": "^2.8.0"
   },

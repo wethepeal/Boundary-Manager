@@ -18,3 +18,5 @@ import { appFeature } from './app/index';
 studioFeatures.push(appFeature);
 import { twoFactorFeature, vaultFeature } from './vault/index';
 studioFeatures.push(vaultFeature, twoFactorFeature);
+import { scanFeature } from './scan/index';
+studioFeatures.push(scanFeature);

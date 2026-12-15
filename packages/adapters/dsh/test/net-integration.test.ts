@@ -63,11 +63,12 @@ describe('P-2 网络规则接入 adapter-dsh', () => {
       expect(issues).toContainEqual(issue);
     }
 
-    const notImplementedIssues = validateBoundaryConfig({
+    // scan 在 M6 已实现：features.scan=true 不再返回 BM_FEATURE_NOT_IMPLEMENTED。
+    const scanIssues = validateBoundaryConfig({
       ...valid,
       features: { ...valid.features, scan: true },
     });
-    expect(notImplementedIssues.map((issue) => issue.path)).toContain('config.features.scan');
+    expect(scanIssues).toEqual([]);
   });
 
   it('features.net=true 时编译出 net 规则，并与 guard 规则共存', () => {

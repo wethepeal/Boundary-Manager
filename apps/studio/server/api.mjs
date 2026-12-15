@@ -610,6 +610,67 @@ async function syncVaultSectionToDaemon(config, dataDir) {
   }
 }
 
+async function syncScanSectionToDaemon(config, dataDir) {
+  const features = config?.features ?? {};
+  const hasScan = config?.scan !== undefined || features.scan === true;
+  if (!hasScan) {
+    return { status: 'skipped', message: '配置中没有 scan 段，无需同步到 bmd。' };
+  }
+  const runtime = readRuntime(dataDir);
+  if (runtime === undefined) {
+    return {
+      status: 'unavailable',
+      message: '扫描配置已保存，但守护进程未运行，未同步到 bmd。启动 bmd 后请重新保存扫描配置。',
+    };
+  }
+  try {
+    const response = await fetch(`http://127.0.0.1:${runtime.port}/v1/scan/config`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${runtime.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        config: config.scan ?? {},
+        features: { scan: features.scan === true },
+      }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) {
+      let detail = '';
+      try {
+        const payload = await response.json();
+        const issueText =
+          Array.isArray(payload?.issues) && payload.issues.length > 0
+            ? payload.issues
+                .map((issue) => `${issue.path ?? 'scan'} ${issue.message ?? ''}`.trim())
+                .join('；')
+            : '';
+        detail =
+          typeof payload?.error?.message === 'string' && payload.error.message !== ''
+            ? payload.error.message
+            : issueText;
+      } catch {
+        // 保留 HTTP 状态码提示即可。
+      }
+      return {
+        status: 'failed',
+        message: `扫描配置已保存，但同步到 bmd 失败（HTTP ${response.status}）${
+          detail === '' ? '。' : `：${detail}`
+        }`,
+      };
+    }
+    return { status: 'synced', message: '扫描配置已同步到运行中的 bmd。' };
+  } catch (error) {
+    return {
+      status: 'failed',
+      message: `扫描配置已保存，但无法连接 bmd：${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    };
+  }
+}
+
 async function proxyDaemonJson(res, dataDir, method, path, body, timeoutMs = 8000) {
   const runtime = readRuntime(dataDir);
   if (runtime === undefined) {
@@ -1082,7 +1143,15 @@ export function createStudioApi(options) {
         const netSync = await syncNetSectionToDaemon(body.config, dataDir);
         const appSync = await syncAppSectionToDaemon(body.config, dataDir);
         const vaultSync = await syncVaultSectionToDaemon(body.config, dataDir);
-        sendJson(res, 200, { config: body.config, path: configPath, netSync, appSync, vaultSync });
+        const scanSync = await syncScanSectionToDaemon(body.config, dataDir);
+        sendJson(res, 200, {
+          config: body.config,
+          path: configPath,
+          netSync,
+          appSync,
+          vaultSync,
+          scanSync,
+        });
         return true;
       }
 
@@ -1391,6 +1460,83 @@ export function createStudioApi(options) {
       if (method === 'POST' && url.pathname === '/api/2fa/leases/verify') {
         const body = await readJsonBody(req);
         await proxyDaemonJson(res, dataDir, 'POST', '/v1/2fa/leases/verify', body ?? {});
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/scan/status') {
+        const result = await requestDaemonJson(dataDir, 'GET', '/v1/scan/status');
+        if (!result.available) {
+          sendJson(res, 200, { available: false, reason: result.reason });
+          return true;
+        }
+        sendJson(res, 200, { available: true, status: result.body });
+        return true;
+      }
+
+      if (method === 'GET' && url.pathname === '/api/scan/runs') {
+        await proxyDaemonJson(res, dataDir, 'GET', '/v1/scan/runs');
+        return true;
+      }
+
+      if (method === 'POST' && url.pathname === '/api/scan/runs') {
+        const body = await readJsonBody(req);
+        if (
+          typeof body !== 'object' ||
+          body === null ||
+          typeof body.path !== 'string' ||
+          body.path.trim() === ''
+        ) {
+          throw new HttpError(400, 'BM_INVALID_REQUEST', 'path 必填且必须是非空字符串');
+        }
+        const config = readConfig(configPath);
+        const payload = {
+          path: body.path,
+          config: config.scan ?? {},
+          ...(body.showSecrets === true
+            ? { showSecrets: true, confirmShowSecrets: body.confirmShowSecrets === true }
+            : {}),
+          ...(body.history === undefined ? {} : { history: body.history === true }),
+          ...(body.minLevel === undefined ? {} : { minLevel: body.minLevel }),
+        };
+        await proxyDaemonJson(res, dataDir, 'POST', '/v1/scan/runs', payload);
+        return true;
+      }
+
+      if (method === 'GET' && /^\/api\/scan\/runs\/[^/]+$/.test(url.pathname)) {
+        const parts = url.pathname.split('/');
+        const id = decodeURIComponent(parts[4] ?? '');
+        await proxyDaemonJson(res, dataDir, 'GET', `/v1/scan/runs/${encodeURIComponent(id)}`);
+        return true;
+      }
+
+      if (method === 'POST' && /^\/api\/scan\/runs\/[^/]+\/cancel$/.test(url.pathname)) {
+        const parts = url.pathname.split('/');
+        const id = decodeURIComponent(parts[4] ?? '');
+        await proxyDaemonJson(
+          res,
+          dataDir,
+          'POST',
+          `/v1/scan/runs/${encodeURIComponent(id)}/cancel`,
+          {},
+        );
+        return true;
+      }
+
+      if (method === 'POST' && /^\/api\/scan\/runs\/[^/]+\/report$/.test(url.pathname)) {
+        const parts = url.pathname.split('/');
+        const id = decodeURIComponent(parts[4] ?? '');
+        const body = await readJsonBody(req);
+        const format =
+          typeof body === 'object' && body !== null && typeof body.format === 'string'
+            ? body.format
+            : 'json';
+        await proxyDaemonJson(
+          res,
+          dataDir,
+          'POST',
+          `/v1/scan/runs/${encodeURIComponent(id)}/report`,
+          { format },
+        );
         return true;
       }
 

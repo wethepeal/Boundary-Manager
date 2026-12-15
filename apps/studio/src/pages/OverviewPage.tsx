@@ -58,9 +58,9 @@ const FEATURE_CARDS: readonly FeatureCardModel[] = [
     id: 'scan',
     title: '脱敏扫描',
     description: '项目与 git 历史扫描、等级 L0–L4，默认不联网，报告默认隐藏命中值。',
-    stage: 'M6 · 后续里程碑',
-    dependencies: '规则包 v1',
-    available: false,
+    stage: 'M6 · 已实现',
+    dependencies: '规则包 v1 · bmd',
+    available: true,
   },
 ];
 
@@ -102,12 +102,13 @@ export function OverviewPage({
   const appEnabled = config.features?.app === true;
   const vaultEnabled = config.features?.vault === true;
   const twoFactorEnabled = config.features?.twoFactor === true;
+  const scanEnabled = config.features?.scan === true;
   const rules = config.guard.rules ?? [];
   const allowlist = config.guard.execAllowlist ?? [];
   const shellEntries = allowlist.filter((entry) => entry.isShell === true);
 
   const toggleFeature = useCallback(
-    async (id: 'guard' | 'net' | 'app' | 'vault' | 'twoFactor') => {
+    async (id: 'guard' | 'net' | 'app' | 'vault' | 'twoFactor' | 'scan') => {
       setSavingFeature(true);
       setFeatureError(null);
       try {
@@ -120,11 +121,14 @@ export function OverviewPage({
                 ? appEnabled
                 : id === 'vault'
                   ? vaultEnabled
-                  : twoFactorEnabled;
+                  : id === 'twoFactor'
+                    ? twoFactorEnabled
+                    : scanEnabled;
         const next: BoundaryConfig = {
           ...config,
           ...(id === 'vault' && config.vault === undefined ? { vault: {} } : {}),
           ...(id === 'twoFactor' && config.twoFactor === undefined ? { twoFactor: {} } : {}),
+          ...(id === 'scan' && config.scan === undefined ? { scan: {} } : {}),
           features: { ...(config.features ?? {}), [id]: !enabled },
         };
         const response = await saveConfig(next);
@@ -147,6 +151,12 @@ export function OverviewPage({
         ) {
           setFeatureError(response.vaultSync.message);
         }
+        if (
+          response.scanSync !== undefined &&
+          (response.scanSync.status === 'failed' || response.scanSync.status === 'unavailable')
+        ) {
+          setFeatureError(response.scanSync.message);
+        }
       } catch (error) {
         setFeatureError(
           error instanceof StudioApiError
@@ -161,7 +171,16 @@ export function OverviewPage({
         setSavingFeature(false);
       }
     },
-    [appEnabled, config, guardEnabled, netEnabled, onConfigChange, twoFactorEnabled, vaultEnabled],
+    [
+      appEnabled,
+      config,
+      guardEnabled,
+      netEnabled,
+      onConfigChange,
+      scanEnabled,
+      twoFactorEnabled,
+      vaultEnabled,
+    ],
   );
 
   return (
@@ -311,6 +330,7 @@ export function OverviewPage({
             const isApp = feature.id === 'app';
             const isVault = feature.id === 'vault';
             const isTwoFactor = feature.id === 'twoFactor';
+            const isScan = feature.id === 'scan';
             const checked = isGuard
               ? guardEnabled
               : isNet
@@ -321,7 +341,9 @@ export function OverviewPage({
                     ? vaultEnabled
                     : isTwoFactor
                       ? twoFactorEnabled
-                      : false;
+                      : isScan
+                        ? scanEnabled
+                        : false;
             return (
               <article
                 className={`bm-feature-card${feature.available ? ' bm-feature-card--wide' : ''}`}
@@ -345,6 +367,7 @@ export function OverviewPage({
                       else if (isApp) void toggleFeature('app');
                       else if (isVault) void toggleFeature('vault');
                       else if (isTwoFactor) void toggleFeature('twoFactor');
+                      else if (isScan) void toggleFeature('scan');
                     }}
                   >
                     <span>{checked ? '已启用' : feature.available ? '已停用' : '不可用'}</span>

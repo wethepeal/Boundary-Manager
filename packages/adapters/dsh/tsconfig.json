@@ -26,6 +26,9 @@
       "path": "../../policy"
     },
     {
+      "path": "../../scan"
+    },
+    {
       "path": "../../vault"
     }
   ]
