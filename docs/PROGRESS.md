@@ -41,6 +41,7 @@
 | 生成器 | AC-ST-1…4 | W2 | ✅（口径注意 F-8） | `packages/adapters/dsh/test/{generator,adapter}.test.ts`；实测 `bm build` 产物 ZIP 可被标准解压、`bundle/index.js` 可被 Node 加载、产物无密钥明文 |
 | 启动器 | AC-L-1…6 | W8 | ✅（AC-L-1 安装路径与 Ctrl+C 手工中断未独立实测） | `apps/studio/test/server-api.test.ts`（401/Host/Origin/token 换 cookie）；实测 `npm run dev -- --no-open`、`start-bm.cmd --no-open`、`node scripts/dev.mjs --rebuild`：独立数据目录 `.local/dev-data`、随机/固定端口、一次性 token → cookie、未认证 401、错误 Host 403、无 Origin 的 POST 403、子进程随启动器退出而回收 |
 | 前端界面打磨 | AC-U-1…4 | W9 | ⬜ | — |
+| 路径直达 | AC-G-9 | W2 | ⬜ | — |
 
 ---
 
@@ -63,6 +64,12 @@
 | F-7 | 真实 DSH 0.3.0-rc.1 的安装 / 拦截生效 / 会话中断端到端没有留下仓库证据：现有验证是结构校验 + 假 ctx 单测；AC-G-4 的「真实会话中终止本轮」未验证（`cua/operation-prepare` 拒绝不阻止操作这一 DSH 行为已在 DETAIL 写明） | 做一次真实安装实测（用户手动或 W2 补）；注意安装会改动当前 DSH profile，需先确认回滚命令 | **开放（未验证）** |
 | F-8 | 产物中的守卫规则路径以 `pathParts` 分段存储：不出现完整绝对路径字符串（满足 AC-ST-4 字面口径），但分段仍包含本机目录名 | 对外口径只说「不含密钥素材与未分段的本机绝对路径」，不要称「不含任何本机路径信息」 | 低（方向已记） |
 | F-9 | Studio dev middleware 模式 `favicon.ico` 404（控制台噪声，静态产物模式无此问题） | **移交 W9（可选，改 index.html 加 favicon）** | 低 |
+
+### 3.2 增量任务（非里程碑补丁）
+
+| # | 任务 | 来源 / 验收 | 归属 | 状态 |
+|---|---|---|---|---|
+| P-1 | 守卫目录页目录树卡片增加「路径直达」输入框：输入绝对路径可直接展开并选中该目录（类似文件资源管理器地址栏），选中后可照常编辑 r/w/e | 用户 2026-12-15 提出；**AC-G-9**；不改变现有功能 | W2 | ⬜ 待开发 |
 
 ---
 
@@ -120,4 +127,4 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**W9（M2.6 前端界面打磨，按需）**：启动卡见 [`docs/WORKSTREAMS.md`](WORKSTREAMS.md) §6-W9；完成本轮后再开 **W3（M3）**。
+**当前待办**：P-1（W2 补丁，见 §3.2）→ W9（M2.6 前端界面打磨，按需）→ W3（M3 网络与浏览器）。P-1 与 W9 都会动 `features/guard/index.tsx`，先 P-1 后 W9。
