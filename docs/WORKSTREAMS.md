@@ -2,7 +2,7 @@
 
 > 配套：`docs/PROJECT-PLAN.md`（总入口）→ `docs/PROJECT-PLAN-PHASE1.md`（v1 需求/AC 唯一来源）/ `docs/PROJECT-PLAN-PHASE2.md`（二阶段需求/AC 唯一来源）· `AGENTS.md`（仓库级会话须知）
 > 目的：把每个功能大类交给一个独立会话，用「目录所有权 + 冻结契约 + 追加式扩展点」避免互相修改。
-> 状态：v1（M0–M7）已全部验收；**二阶段（v0.3.0，Linux + Codex + WorkBuddy）范围已由用户确认并冻结（DEC-P2-1…6），但 W10–W17 均未开工、未验收**。v1 的 §1–§8、W1–W9 约束仍有效；二阶段额外规则、ownership、启动卡见 §10 起。
+> 状态：v1（M0–M7）已全部验收；二阶段（v0.3.0，Linux + Codex + WorkBuddy）范围已由用户确认并冻结（DEC-P2-1…6）；**M8/W10 ✅ 已验收（2026-12-17，契约层），M9–M13 / W11–W17 尚未开工、未验收；下一棒 W11**。v1 的 §1–§8、W1–W9 约束仍有效；二阶段额外规则、ownership、启动卡见 §10 起。
 
 ---
 
@@ -284,6 +284,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |
 | 2026-12-16 | W0 二阶段规划（v0.3 规划稿，待用户确认）：新增 W10–W17、ownership、追加式扩展点/依赖图/启动卡、AC-P2；v1 W1–W9 与冻结层历史不变。M8–M13 全部未开始，M2.6/W9 仍未开始 |
 | 2026-12-16（Decision） | 用户接受全部推荐项：写入 DEC-P2-1…6，二阶段冻结为 v0.3.0；W10 可启动、W11–W17 待前置；计划书拆为 PROJECT-PLAN-PHASE1/2，W10–W17 启动卡与路径更新。仍未实现/验收 |
+| 2026-12-17 | W10/M8 验收通过（commit `8048869`；62 files / 573 tests；CI success）；仅契约与平台抽象，不代表 Linux/Codex/WorkBuddy 实现。下一棒 W11/M9；可体验测试快照 tag `v0.3.0-demo.1` |
 
 ---
 
@@ -309,7 +310,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 
 ---
 
-## 11. 二阶段工作流总表（范围已冻结；未开工）
+## 11. 二阶段工作流总表（M8 已验收；W11–W17 未开工）
 
 > 通用禁令：不碰 v1 冻结层/别的流独占目录/非本流里程碑功能；不改 `docs/` 主台账。范围已冻结（DEC-P2-1…6）；W10 可立即启动，后续流仍需前置验收。`T` = 目标待验收；全部状态 ⬜。
 
@@ -349,9 +350,9 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 ## 13. 二阶段依赖图与并行规则
 
 ```text
-              DEC-P2-1…6 已确认（2026-12-16）→ W10 可启动
-                             │
-                        W10 (M8 契约)
+              DEC-P2-1…6 已确认 → W10 ✅ 已验收（2026-12-17）
+                         │
+                        W10 (M8 契约) ✅
                        ╱       │        ╲
                  W11 (M9)   W12 (M10)   W13 (M10)
                  Linux 基座  KEK/vault   guard+app
@@ -376,11 +377,11 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 
 ---
 
-## 14. 二阶段会话启动卡（直接复制给新会话；W10 可启动）
+## 14. 二阶段会话启动卡（直接复制给新会话；W10 已验收，W11 为下一棒）
 
-> 2026-12-16 用户已确认全部推荐项，范围/版本策略冻结见 `docs/PROJECT-PLAN-PHASE2.md` §27.2（`DEC-P2-1…6`）；**W10 可直接启动，不需要再次等待用户确认同一问题**。W11–W17 仍需各自前置 AC/W0 复验；精确 Codex/WorkBuddy Code CLI 版本分别在 W15/W16 起点钉住。每张卡的 ownership 以本表为准，修改先由 W0 更新文档。
+> 2026-12-16 用户已确认全部推荐项，范围/版本策略冻结见 `docs/PROJECT-PLAN-PHASE2.md` §27.2（`DEC-P2-1…6`）；**W10/M8 已于 2026-12-17 验收（仅契约层），下一棒是 W11/M9**。W11–W17 仍需各自前置 AC/W0 复验；精确 Codex/WorkBuddy Code CLI 版本分别在 W15/W16 起点钉住。每张卡的 ownership 以本表为准，修改先由 W0 更新文档。W10 卡保留作验收历史，不再重新派发。
 
-### W10
+### W10（✅ 已验收）
 
 ```text
 你是 Boundary Manager 二阶段 W10 会话：契约与平台抽象（M8，契约先行）。
@@ -395,12 +396,12 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN-PHASE2 §23.1）。验证：npm run 
 完成标准：仅改本卡范围、有契约层代码与测试（不是只有文档）、npm run verify 全绿、已 commit/push；按 WORKSTREAMS §7 汇报身份/改动/AC 证据/验证/未完成/契约变更请求/遗留风险，并在回报中写“已落实契约，不宣称 Linux/Codex/WorkBuddy 已实现/验收”。若发现范围/版本策略确有矛盾，报告 W0，不自行改 DEC。
 ```
 
-### W11
+### W11（下一棒）
 
 ```text
 你是 Boundary Manager 二阶段 W11 会话：Linux 运行时与系统集成（M9）。
-开工前读：AGENTS.md → WORKSTREAMS §2–§5、§10–§16 → PROJECT-PLAN-PHASE2 §15–§19、§23.2、§25、§27–§28 → PROGRESS 二阶段。DEC-P2-1 已冻结：Ubuntu 24.04 LTS / Debian 13 x86_64、systemd 桌面 + 可解锁 Secret Service；不需要再次确认范围。
-前置：W10/M8 已验收；可写：packages/platform/**（Win/Linux provider 实现）、packages/daemon/**、apps/studio/server.mjs、apps/studio/server/**、scripts/**、apps/cli/src/commands/{doctor,studio}.ts、tests/e2e/linux-*、tests/platform/**、.github/workflows/ci.yml；预授权最小改动 packages/adapters/dsh/src/local-env.ts、templates/dsh-bundle/mcp-bridge.cjs 的路径发现 + 测试；根 scripts 可加验证入口。其余只读。
+开工前读：AGENTS.md → WORKSTREAMS §2–§5、§10–§16 → PROJECT-PLAN-PHASE2 §15–§19、§23.2、§25、§27–§28 → PROGRESS 二阶段 → packages/core/CONTRACT-P2.md（M8 契约结论）。DEC-P2-1 已冻结：Ubuntu 24.04 LTS / Debian 13 x86_64、systemd 桌面 + 可解锁 Secret Service；不需要再次确认范围。
+前置：W10/M8 已验收（commit 8048869，CI success）；可写：packages/platform/**（Win/Linux provider 实现）、packages/daemon/**、apps/studio/server.mjs、apps/studio/server/**、scripts/**、apps/cli/src/commands/{doctor,studio}.ts、tests/e2e/linux-*、tests/platform/**、.github/workflows/ci.yml；预授权最小改动 packages/adapters/dsh/src/local-env.ts、templates/dsh-bundle/mcp-bridge.cjs 的路径发现 + 测试；根 scripts 可加验证入口。其余只读。
 目标：XDG config/data/state/runtime 统一 HostPaths（Linux）；0700/0600 安全写；Windows 路径保持；bmd/Studio Host/Origin/Bearer 与 token 防护；xdg-open 打开失败回退/--no-open；统一 Node installer + Linux 薄 sh 包装；systemd --user 优先、XDG autostart 兜底、可回滚幂等卸载；Linux doctor 不把 SKIP 报 pass；CI 加 Windows+Linux 双矩阵起步；不把 Linux 非正式旧路径当稳定数据。
 出口 AC：AC-P2-LX-1…8、并保持 v1 Windows DSH regression。验证：npm run verify；双 OS 测试/Actions run；实际 Linux 命令与文件 mode 证据；npm run dev/bm studio --no-open；安装/卸载/登录重启自启证据（真实用户会话；CI 不能代替）。不实现 KEK/guard/app/net/scan 业务（W12–W14）；不改 v1 DSH 拦截/生成语义；不写 live profile；commit/push + 按 §7 汇报。
 ```
@@ -484,7 +485,7 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN-PHASE2 §23.1）。验证：npm run 
 
 ## 16. 二阶段开工门禁（W0 检查）
 
-1. 用户已确认全部推荐项，W0 已写入 v0.3.0 冻结记录与 `DEC-P2-1…6`（`docs/PROJECT-PLAN-PHASE2.md` §27.2）；计划书已拆分。W10 可启动，不再等待用户重复确认。
-2. W10 的契约变更单独评审/合入，v1 基线门禁全绿；否则 W11–W17 不开工写代码。
+1. 用户已确认全部推荐项，W0 已写入 v0.3.0 冻结记录与 `DEC-P2-1…6`（`docs/PROJECT-PLAN-PHASE2.md` §27.2）；计划书已拆分。M8/W10 已验收（commit `8048869`，62 files / 573 tests，CI success）；无需重复确认。
+2. **下一棒 W11/M9**；W11 的契约变更单独评审/合入，v1 基线门禁全绿。W11 未通过 W0 复验前，W15–W17 不开工写代码（W12–W14 可按依赖由 W0 决定并行，不完成整体验收）。
 3. 每个会话启动前检查：live profile 未动（没有新增 shield/测试配置）、只写独占目录、无真实凭据、目标版本冻结、commit/证据。
 4. M8–M12 每个出口由 W0 复验后更新 `PROGRESS`；M13 出口后 W0 才写“二阶段已验收”与总验收报告。**本文件当前没有二阶段 ✅。**

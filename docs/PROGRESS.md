@@ -1,7 +1,7 @@
 # 进度与验收台账
 
 > 维护者：W0 / lead 会话（本文件与 `docs/PROJECT-PLAN*.md`、`docs/WORKSTREAMS.md` 同属 W0 维护；功能会话只读）。
-> **2026-12-16 二阶段状态**：用户已确认全部推荐项，范围冻结为 `v0.3.0`（`docs/PROJECT-PLAN-PHASE2.md` §27.2 的 `DEC-P2-1…6`）；计划书已拆为第一阶段/第二阶段分册。二阶段只完成调研、规划与契约前设计，M8–M13 / W10–W17 **全部 ⬜ 未开始/未验收**；W10 契约先行可启动。v1 M0–M7 的 ✅ 记录保持原样；本文件不把目标写成结果，M2.6/W9 仍 ⬜ 未开始。
+> **2026-12-17 二阶段状态**：用户已确认全部推荐项，范围冻结为 `v0.3.0`（`docs/PROJECT-PLAN-PHASE2.md` §27.2 的 `DEC-P2-1…6`）；计划书已拆为第一阶段/第二阶段分册。**M8 契约与平台抽象（W10）✅ 已验收**（commit `8048869`，62 files / 573 tests，CI success）；M9–M13 / W11–W17 **仍全部 ⬜ 未开始**，下一棒 W11。v1 M0–M7 的 ✅ 记录保持原样；M2.6/W9 仍 ⬜ 未开始。
 > 用法：每轮功能会话结束后，你回到 lead 会话；lead 按 §4 检查 → 更新 §1–§3 → 给出下一个功能大类的启动提示词。
 
 ---
@@ -23,14 +23,14 @@
 | M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI success（`692fede`）；tag `m6` |
 | M7 硬化与交付 | W7 | ✅ 已验收 | 2026-12-16 | 通过（红队 13/14 被拦或明确记为已知洞；新发现 F-12/F-13 记入 §3.1 收尾） | commit `8522e7f`；522 tests / 56 files；`docs/{E2E-DSH,INSTALL,M7-DELIVERY,OFFLINE-REVIEW,PERFORMANCE,REDTEAM}.md`；lead 复跑 bench 四项全 PASS（策略 p95 0.323ms、端到端 p95 0.514ms、daemon 内存 61.83MB、启动 305.58ms）；核对 live `web` profile 无 shield、`w7e2e/w7rollback/w7probe` 已清理、Startup 无残留自启项；F-1/F-7/F-10/F-11 收口；lead CI 修复 `9b1d40e`（8.3 短名模拟用例仅 Windows 运行）；CI success（`9b1d40e`）；tag `m7` |
 
-### 1.1 二阶段里程碑占位（v0.3.0 范围已冻结，全部未开始）
+### 1.1 二阶段里程碑台账（M8 已验收；M9–M13 未开始）
 
-> 依据 `docs/PROJECT-PLAN-PHASE2.md` v0.3.0 §24 / `docs/WORKSTREAMS.md` §11–§14。只有 W0 复验真实证据后才能改状态/填日期；下表没有验收日期、没有 tag，**不是**已验收。用户已于 2026-12-16 接受全部推荐项（`DEC-P2-1…6`），范围不再待确认；当前仅 W10 可启动。
+> 依据 `docs/PROJECT-PLAN-PHASE2.md` v0.3.0 §24 / `docs/WORKSTREAMS.md` §11–§14。只有 W0 复验真实证据后才能改状态/填日期；用户已于 2026-12-16 接受全部推荐项（`DEC-P2-1…6`）。M8 只验收契约与平台抽象，不代表 Linux/Codex/WorkBuddy 实现；M9–M13 仍无证据。
 
 | 里程碑 | 工作流 | 状态 | 验收日期 | 验收结论 | 证据 / 备注 |
 |---|---|---|---|---|---|
-| M8 契约与平台抽象 | W10 | ⬜ 未开始（可启动） | — | — | `AC-P2-C-1…5`；契约先行，尚未改代码 |
-| M9 Linux 运行基座与系统集成 | W11 | ⬜ 未开始 | — | — | `AC-P2-LX-1…8`；依赖 M8；DEC-P2-1 已冻结 Tier 1 |
+| M8 契约与平台抽象 | W10 | ✅ 已验收 | 2026-12-17 | 通过（仅契约层；**不宣称 Linux/Codex/WorkBuddy 已实现**） | 实现 commit `8048869`；lead 复跑 `npm run verify` 全绿：**62 files / 573 tests**（其中 6 个 W10 定向合同测试文件 / 46 tests）；CI run `49842863507` success；AC-P2-C-1…5 全通过；tag `m8` / demo tag `v0.3.0-demo.1`；证据见 §2.1/§3.3 与 `packages/core/CONTRACT-P2.md` |
+| M9 Linux 运行基座与系统集成 | W11 | ⬜ 未开始（下一棒 W11） | — | — | `AC-P2-LX-1…8`；依赖 M8；DEC-P2-1 已冻结 Tier 1 |
 | M10 Linux 凭据与功能适配 | W12–W14 | ⬜ 未开始 | — | — | `AC-P2-KEK/FS/PROC/APP/NET/SCAN`；可与 M9 部分并行 |
 | M11 Codex 适配 | W15 | ⬜ 未开始 | — | — | `AC-P2-CDX-1…8`；DEC-P2-3 只做 Codex CLI；精确版本 W15 起点钉住 |
 | M12 WorkBuddy 适配 | W16 | ⬜ 未开始 | — | — | `AC-P2-WB-1…8`；DEC-P2-2 两个 surface；精确 CLI 版本 W16 起点钉住 |
@@ -60,13 +60,13 @@
 | 硬化与交付 | M7 出口（红队/安装卸载/doctor/性能/证据包） | W7 | ✅（已知洞与口径收尾见 F-13） | `docs/REDTEAM.md`（14 项：拦住 8、仅审计 1、已知洞 5；`tests/redteam/*` 25 用例）；`docs/E2E-DSH.md`（真实 DSH 安装/拦截/中断/MCP/2FA/卸载）；`tests/e2e/{doctor,evidence-cli}.test.ts`；`scripts/bench.mjs` 复跑全 PASS；`bm doctor`、`bm evidence verify --trusted-key` 已实测 |
 | 路径直达 | AC-G-9 | W2 | ✅ | commit `7f13a9e`；`apps/studio/test/server-api.test.ts`（含 `/api/fs/resolve` 与「新增只读路由仍受 W8 鉴权保护」）、`path-input.test.ts`；`npm run verify` 全绿 |
 
-### 2.1 二阶段 AC 台账占位（未验证）
+### 2.1 二阶段 AC 台账（M8 已验收；其余未验证）
 
-> 完整 AC 定义见 `docs/PROJECT-PLAN-PHASE2.md` §23。此处只占位，**没有任何二阶段 AC 被验证**；功能会话不能改本表，W0 仅在收到可复现证据后更新。
+> 完整 AC 定义见 `docs/PROJECT-PLAN-PHASE2.md` §23。当前只有 **AC-P2-C-1…5** 有证据并标 ✅；M9–M13 的 AC 仍未验证。功能会话不能改本表，W0 仅在收到可复现证据后更新。
 
 | AC 分组 | 归属 | 状态 | 证据 |
 |---|---|---|---|
-| AC-P2-C-1…5（契约/能力/SPI/provider/版本） | W10 | ⬜ 未验证 | —（尚未开工） |
+| AC-P2-C-1…5（契约/能力/SPI/provider/版本） | W10 | ✅ 已验收 | `packages/core/test/contract-p2.test.ts`(12)、`packages/adapters/sdk/test/adapter-sdk.test.ts`(7)、`packages/platform/test/platform.test.ts`(11)、`tests/contract/{adapter-v2,platform-boundary,version-policy}.test.ts`(7/4/5) 共 6 files / 46 tests 全绿；`npm run verify` 62 files / 573 tests 全绿；CI run `49842863507` success；契约说明 `packages/core/CONTRACT-P2.md`；commit `8048869` |
 | AC-P2-LX-1…8（Linux 运行/XDG/鉴权/浏览器/安装自启/doctor/CI/v1 回归） | W11（LX-8 联合 W17） | ⬜ 未验证 | — |
 | AC-P2-KEK-1…5（Secret Service/fail-closed/显式降级/Windows 回归/vault） | W12 | ⬜ 未验证 | — |
 | AC-P2-FS-1…2、PROC-1…2、APP-1…2（POSIX 路径、allowlist、/proc、终止、清单） | W13 | ⬜ 未验证 | — |
@@ -110,19 +110,19 @@
 | P-3 | Playwright MCP 浏览器工具接入 URL 规则：`mcp__playwright__browser_navigate` 与 `browser_tabs(action=new + url)` → `net.navigate`；DETAIL 同步更新 | 验收发现：`normalize.ts` 未映射 Playwright MCP 工具（计划 §6.2.2 工具参数通道必选），浏览器导航不经 URL 名单判定 | lead 直接修复（W2 文件的小集成补丁；`packages/adapters/dsh/src/normalize.ts`、DETAIL 模板、测试） | ✅ 已验收（commit `07f5885`；adapter.test + net-integration.test 覆盖；332 tests） |
 | P-4 | 修复 daemon 随机端口偶发落到 Fetch 禁用端口（bad port）导致的偶发 `fetch failed`（host.test、Studio appSync 测试；Studio/CLI 也可能随机连不上）；Studio 测试假 daemon 同步避开 | 验收 W4 时发现（`host.test.ts` 随机端口 6000/6666 等 ⇒ `TypeError: fetch failed / bad port`） | lead 直接修复（`packages/daemon/src/host.ts`、`host.test.ts`、`apps/studio/test/server-api.test.ts`） | ✅ 已验收（commit `994f910`；新增 `isFetchBlockedPort` 与随机端口测试；373 tests 连续 2 次全绿） |
 
-### 3.3 二阶段契约变更提案（仅规划，**未落地**）
+### 3.3 二阶段契约变更记录（M8/W10 已落地）
 
-> 由 W10/M8 独立先行实施；在 W0 验收前 `packages/core`、`packages/adapters/sdk` 等不变。详细条款见 `docs/PROJECT-PLAN-PHASE2.md` §17.5；此处登记台账，避免把提案误读为已改代码。用户已确认范围（DEC-P2-1…6），W10 可启动。
+> W10/M8 已于 2026-12-17 验收（commit `8048869`）。详细条款/结论见 `docs/PROJECT-PLAN-PHASE2.md` §17.5 与 `packages/core/CONTRACT-P2.md`。这里只记录已落地的**契约层**；Linux/Windows provider、适配器与 v2 verifier 实现仍是后续 W11–W17 的工作。
 
 | 提案 | 内容摘要 | 兼容策略 | 状态 | 落地提交 |
 |---|---|---|---|---|
-| C-P2-01 | `AdapterId` 增加 `workbuddy`，保留 `dsh`/`codex`/`claude-code`；`claude-code` 仍为不可选占位 | additive；v1 配置仍合法 | ⬜ 未实施（待 W10/M8；范围已由 DEC-P2-1…6 确认） | — |
-| C-P2-02 | 新增结构化 capability report（host/surface/version/level/evidence/trust）；旧 `PlatformInfo.capabilities` 保留 | additive；unknown 不等于支持 | ⬜ 未实施 | — |
-| C-P2-03 | 新增 versioned `AdapterV2` additive SPI（探测/规范化/生成/可审阅安装/验证/卸载）；DSH 兼容 facade | additive；不重写已验收 DSH | ⬜ 未实施 | — |
-| C-P2-04 | `ActionOrigin` 可选 `adapterId`/`surface`/`toolCallId` 等 | 旧事件 canonical hash 不变；新 adapter 必填 adapterId | ⬜ 未实施 | — |
-| C-P2-05 | Evidence v2 并行格式：host/adapter/surface/capability/KEK/hook trust/v2 gaps；v1 9 项与格式 1 冻结 | 新 verifier 支持 v1+v2；不向 v1 gaps 追加；旧 verifier 不读 v2 | ⬜ 未实施（仅设计方案） | — |
-| C-P2-06 | 版本常量：新增 `ADAPTER_CONTRACT_VERSION=2`；`PROTOCOL_VERSION`/`CONFIG_SCHEMA_VERSION` 仅在真实破坏性变更时升版 | 无 ADR 不改既有 wire/config 语义 | ⬜ 未实施 | — |
-| C-P2-07 | `KekProvider` 能力/错误分类扩展；Linux 默认不再返回 `file-degraded` | 保持 Windows DPAPI 与加密格式；不静默回退 | ⬜ 未实施 | — |
+| C-P2-01 | `AdapterId` 增加 `workbuddy`，保留 `dsh`/`codex`/`claude-code`；`claude-code` 仍为不可选占位 | additive；v1 配置仍合法 | ✅ 已落地/验收 | `8048869` |
+| C-P2-02 | 新增结构化 capability report（host/surface/version/level/evidence/trust）；旧 `PlatformInfo.capabilities` 保留 | additive；unknown 不等于支持 | ✅ 已落地/验收 | `8048869` |
+| C-P2-03 | 新增 versioned `AdapterV2` additive SPI（探测/规范化/生成/可审阅安装/验证/卸载）；DSH 兼容 facade | additive；不重写已验收 DSH | ✅ 已落地/验收 | `8048869` |
+| C-P2-04 | `ActionOrigin` 可选 `adapterId`/`surface`/`toolCallId` 等 | 旧事件 canonical hash 不变；新 adapter 必填 adapterId | ✅ 已落地/验收 | `8048869` |
+| C-P2-05 | Evidence v2 并行格式：host/adapter/surface/capability/KEK/hook trust/v2 gaps；v1 9 项与格式 1 冻结 | 新 verifier 支持 v1+v2；不向 v1 gaps 追加；旧 verifier 不读 v2 | ✅ 契约类型已落地；**v2 verifier 实现待 W17** | `8048869` |
+| C-P2-06 | 版本常量：新增 `ADAPTER_CONTRACT_VERSION=2`；`PROTOCOL_VERSION`/`CONFIG_SCHEMA_VERSION` 仅在真实破坏性变更时升版 | 无 ADR 不改既有 wire/config 语义 | ✅ 已落地/验收 | `8048869` |
+| C-P2-07 | `KekProvider` 能力/错误分类扩展；Linux 默认不再返回 `file-degraded` | 保持 Windows DPAPI 与加密格式；不静默回退 | ✅ 契约接口已落地；**Linux/Win provider 实现待 W11/W12** | `8048869` |
 
 ---
 
@@ -182,10 +182,12 @@ git fetch origin; git status -sb
 
 **v1 基线**：M0–M7 已验收（tag `m7` → `9b1d40e`）；v1 基线 commit 为 `92ad2b4`；527 tests / 56 files 全绿；F-12/F-13 的代码/证据包收口已由 W1/W2 完成。v1 的 §9.4 已校正为与 `packages/evidence/src/declaration.ts` 一致的 9 项；计划书已拆为 `PROJECT-PLAN-PHASE1.md`（v1）/`PROJECT-PLAN-PHASE2.md`（二阶段）/`PROJECT-PLAN.md`（入口）。**总验收报告仍未产出**（规划轮不等于总验收，勿标完成）。
 
-**二阶段（v0.3.0，范围已冻结，未开工）当前待办**：
+**二阶段（v0.3.0，范围已冻结；M8 已验收，其余未开工）当前待办**：
 
-1. **用户已于 2026-12-16 确认全部推荐项**：`DEC-P2-1…6` 见 `docs/PROJECT-PLAN-PHASE2.md` §27.2；计划书已按 Typora 体积拆分。无需再次等待确认。
-2. 下一步按 `docs/WORKSTREAMS.md` §14 启动 **W10 契约先行（M8）**；W10 通过 W0 复验后再启动 M9（W11）与 M10（W12–W14）。M11 Codex（W15）→ M12 WorkBuddy（W16）的顺序已由 DEC-P2-3 固定；W15/W16 起点分别钉住精确 Codex CLI / WorkBuddy Code CLI 版本。
-3. **M2.6/W9 前端打磨（AC-U-1…4、F-9）** 仍为 ⬜ 未开始/按需可选，不因二阶段规划完成；不得标完成。
+1. **M8 / W10 ✅ 已验收（2026-12-17）**：契约与平台抽象已落地，commit `8048869`；W0 复跑 `npm run verify` 得 **62 files / 573 tests** 全绿（其中 W10 定向 6 files / 46 tests），CI run `49842863507` success；AC-P2-C-1…5 全通过。该结果只说明契约层通过，**不表示 Linux/Codex/WorkBuddy 已实现**。
+2. **下一棒：W11（M9，Linux 运行基座与系统集成）**。请开新会话并复制 `docs/WORKSTREAMS.md` §14 W11 卡的提示词（路径指向 `docs/PROJECT-PLAN-PHASE2.md`）；M8 通过后，W12–W14 可在不重叠目录按计划并行，但先以 W11 为当前派发项。W11 通过 W0 复验后才进入 M10/M11/M12 的对外验收。
+3. W11 后按已确认顺序：W12–W14（Linux KEK/guard+app/net+scan）→ W15（kit+Codex，起点钉住精确 Codex CLI 稳定版）→ W16（Windows Desktop 5.8.3 + Windows/Linux WorkBuddy Code CLI，起点钉住精确 CLI 版本）→ W17（证据 v2、红队、性能、CI、文档）。
+4. **可体验测试 demo**：当前 W10/M8 验收快照已打 tag **`v0.3.0-demo.1`**（GitHub prerelease；附 `m8` 里程碑 tag）。它可体验的是 v1 的 Windows + DSH 功能（M0–M7）；M8 只增加内部契约/测试，尚无新的用户侧 Linux/Codex/WorkBuddy 功能。**二阶段整体仍未完成**。发布说明见 `docs/RELEASE-v0.3.0-demo.1.md`。
+5. **M2.6/W9 前端打磨（AC-U-1…4、F-9）** 仍为 ⬜ 未开始/按需可选；不得标完成。
 
-**当前明确未验证**：Linux 真实运行/安装/自启、Secret Service KEK、`/proc` 软件禁用、Codex 真实 hook/MCP、WorkBuddy Desktop 5.8.3 / WorkBuddy Code CLI 的 hook/MCP/E2E、证据 v2 均无完成证据；只有 `docs/PHASE2-RESEARCH.md` 的只读事实调研与 W0 规划。下一棒是 **W10（契约先行）**，仍不是二阶段实现/验收完成。
+**当前明确未验证**：Linux 真实运行/安装/自启、Secret Service KEK、`/proc` 软件禁用、Codex 真实 hook/MCP、WorkBuddy Desktop 5.8.3 / WorkBuddy Code CLI 的 hook/MCP/E2E、证据 v2 均无完成证据；`docs/PHASE2-RESEARCH.md` 仍是只读调研。下一棒是 **W11（M9）**，不是二阶段验收完成。

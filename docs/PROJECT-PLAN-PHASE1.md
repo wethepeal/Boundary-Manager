@@ -2,7 +2,7 @@
 
 > 版本 **v0.2（已验收基线；2026-12-16 从合并稿拆出并同步 §9.4 F-13 校正）** · 原决策日期 2026-12-14
 > 本文件只覆盖 **v1：Windows + DSH 的 M0–M7**，是已验收历史需求/验收标准基线；保留 §0–§14 与附录 A/B 的原章节号和 7 项 DEC。除已记录的 §9.4 口径校正外，不把二阶段内容回写进本文件。
-> **二阶段（Linux + Codex + WorkBuddy）见 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md) v0.3.0（已冻结，尚未实现/验收）**；两份分开是为了避免单文件过大导致 Typora 卡顿。总入口和阅读规则见 [`PROJECT-PLAN.md`](PROJECT-PLAN.md)。
+> **二阶段（Linux + Codex + WorkBuddy）见 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md) v0.3.0（M8 已验收，仅契约层；M9–M13 未开始，整体未完成）**；两份分开是为了避免单文件过大导致 Typora 卡顿。总入口和阅读规则见 [`PROJECT-PLAN.md`](PROJECT-PLAN.md)。
 > 变更方式：任何架构级改动先在对应阶段计划改并经评审，再开分支实现（见 §10.2）。
 
 ---
@@ -20,7 +20,7 @@
 
 术语表见附录 B。
 
-**二阶段阅读导航**：本文件不包含 §15–§28；请直接打开 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md)（v0.3.0 已冻结、尚未实现/验收）。该分册包含二阶段调研基线、架构契约、能力矩阵、设计、安全、AC-P2、M8–M13、风险、DEC-P2 与迁移；记号 `AC-P2-*` 在取得证据前一律是目标，不是已完成声明。
+**二阶段阅读导航**：本文件不包含 §15–§28；请直接打开 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md)（v0.3.0 已冻结；M8 已验收，M9–M13 未开始，整体未完成）。该分册包含二阶段调研基线、架构契约、能力矩阵、设计、安全、AC-P2、M8–M13、风险、DEC-P2 与迁移；记号 `AC-P2-*` 在取得证据前一律是目标，不是已完成声明。
 
 ---
 
@@ -963,4 +963,4 @@ scan:
 
 ---
 
-*本文件是 v1 阶段分册（原 v0.2 决策闭环稿；§9.4 已同步 F-13 校正），M0–M7 已验收（证据见 `docs/PROGRESS.md`）。二阶段 v0.3.0 已拆到 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md)，尚未实现或验收；v1 既有结论与历史不因此改写。*
+*本文件是 v1 阶段分册（原 v0.2 决策闭环稿；§9.4 已同步 F-13 校正），M0–M7 已验收（证据见 `docs/PROGRESS.md`）。二阶段 v0.3.0 已拆到 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md)，M8 契约层已验收、其余尚未完成；v1 既有结论与历史不因此改写。*

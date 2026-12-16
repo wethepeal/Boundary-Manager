@@ -2,7 +2,7 @@
 
 > 版本 **v0.3.0（已冻结实施基线）** · 2026-12-16
 > 本文件是 v1 的 [PROJECT-PLAN-PHASE1.md](PROJECT-PLAN-PHASE1.md) 的续篇。为避免单文件过大（Typora 卡顿），章节号沿用跨阶段编号 **§15–§28**；v1 的 §0–§14 与附录 A/B 留在第一阶段文件，术语、配置与 v1 历史以那里为准。
-> **用户已于 2026-12-16 确认接受全部推荐项**：范围/目标平台/宿主 surface 已按 §27.2 的 DEC-P2-1…6 冻结（详见 §27）；架构决策见 §27.1 的 D-8…D-16。**二阶段尚未实现、尚未验收**；M8–M13 仍全部 ⬜ 未开始。本文写的是实施基线与验收目标，不是完成声明。
+> **用户已于 2026-12-16 确认接受全部推荐项**：范围/目标平台/宿主 surface 已按 §27.2 的 DEC-P2-1…6 冻结（详见 §27）；架构决策见 §27.1 的 D-8…D-16。**M8（W10）已于 2026-12-17 验收通过，仅完成契约与平台抽象；M9–M13 仍全部 ⬜ 未开始。二阶段整体尚未实现/验收。** 本文件写的是实施基线与验收目标，不是二阶段完成声明。
 > 变更方式：任何架构级改动先在本文改并经 W0 评审，再开分支实现；已冻结决策如需更改，必须新增 DEC 变更记录并说明影响，不得静默放宽。
 
 ---
@@ -489,11 +489,11 @@ interface AdapterCapabilityReport {
 
 ## 24. 二阶段里程碑（建议 M8–M13；依赖顺序）
 
-> 当前状态全部 ⬜ 未开始。**用户已确认全部推荐项**（DEC-P2-1…6）：顺序为 Codex（M11）→ WorkBuddy（M12）；M8 契约可启动。任何里程碑未过出口，不进入下一阶段“已验收”阶段；可并行做只读 spike。
+> **当前状态：M8 已验收（2026-12-17，见 `PROGRESS.md`），M9–M13 仍 ⬜ 未开始。** 用户已确认全部推荐项（DEC-P2-1…6）：顺序为 Codex（M11）→ WorkBuddy（M12）；下一棒 W11/M9。任何里程碑未过出口，不进入下一阶段“已验收”阶段；可并行做只读 spike。
 
 | 里程碑 | 工作流 | 依赖 | 交付/出口 | 不包含/门禁 |
 |---|---|---|---|---|
-| **M8 契约与平台抽象** | W10 | DEC-P2-1…6 已确认（§27.2）；v1 基线 | AdapterId/能力报告/SPI v2/platform provider/证据 v2 类型/VERSION 决策落地；契约测试；**AC-P2-C-1…5**；v1 527 baseline 不退化 | 不实现 Linux 业务/适配器；契约先于 W11–W17 功能改动 |
+| **M8 契约与平台抽象** | W10 | DEC-P2-1…6 已确认（§27.2）；v1 基线 | AdapterId/能力报告/SPI v2/platform provider/证据 v2 类型/VERSION 决策落地；契约测试；**AC-P2-C-1…5**；v1 527 baseline 不退化。**2026-12-17 已验收（commit `8048869`）** | 不实现 Linux 业务/适配器；契约先于 W11–W17 功能改动 |
 | **M9 Linux 运行基座** | W11 | M8 | XDG/权限、bmd/Studio/CLI 本地启动、Host/Origin、浏览器打开、Linux 安装/卸载/systemd user/XDG 自启、doctor、双 OS CI 起步；**AC-P2-LX-1…8** | 不是“六功能均完成”；选定的发行版上跑真实 process/service |
 | **M10 Linux 凭据与功能适配** | W12、W13、W14（可并行） | M8；W11 的路径/安装集成（联调用） | Secret Service KEK/fail-closed/file-degraded、guard POSIX/allowlist、`/proc`/清单/终止、net/CDP、scan 的 Linux 功能与测试；**AC-P2-KEK-1…5、FS-1…2、PROC-1…2、APP-1…2、NET-1、SCAN-1…2** | 不改 policy 纯函数；不将 Windows E2E 当 Linux；M10 通过后 Linux+DSH 仍需 M13 总出口才可对外称已交付 |
 | **M11 Codex 适配** | W15（含 `adapters/kit`） | M10（完整功能依赖）、M8；DEC-P2-3/4/6 | kit + Codex CLI bundle/探测/安装验证/MCP/真实隔离 E2E/Win+Linux；**AC-P2-CDX-1…8** | 精确稳定版 W15 起点钉住；hook 语义不可用则明确降级/禁用；不修改 live profile；版本未证实不算完成 |

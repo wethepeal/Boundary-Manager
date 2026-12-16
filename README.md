@@ -2,7 +2,7 @@
 
 给「会用电脑的 AI」装的边界防火墙：规定 AI 能碰什么、碰的时候留下什么证据、越界时如何被拦住。
 
-> 状态：**v1 已交付（M0–M7 已验收）**，基于第一阶段计划书（原 v0.2）。验收证据与遗留见 [`docs/PROGRESS.md`](docs/PROGRESS.md)；M2.6 前端打磨（W9）为可选横向任务。**二阶段（Linux + Codex + WorkBuddy）范围已于 2026-12-16 冻结为 v0.3.0，但尚未实现/验收；M8–M13 未开始。**
+> 状态：**v1 已交付（M0–M7 已验收）**，基于第一阶段计划书（原 v0.2）。验收证据与遗留见 [`docs/PROGRESS.md`](docs/PROGRESS.md)；M2.6 前端打磨（W9）为可选横向任务。二阶段（Linux + Codex + WorkBuddy）范围已冻结为 v0.3.0：**M8/W10 契约层已验收（仅契约/平台抽象）；M9–M13 未开始，整体尚未实现/验收**。当前可体验测试快照见 [`v0.3.0-demo.1`](https://github.com/wethepeal/Boundary-Manager/releases/tag/v0.3.0-demo.1)。
 
 ## v1 定位
 
@@ -44,6 +44,7 @@
 | [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) | 项目计划书总入口与分册阅读规则（为 Typora 拆分后的轻量索引） |
 | [`docs/PROJECT-PLAN-PHASE1.md`](docs/PROJECT-PLAN-PHASE1.md) | 第一阶段计划书（原 v0.2，v1 已验收基线）：威胁模型、架构、功能、AC、M0–M7 |
 | [`docs/PROJECT-PLAN-PHASE2.md`](docs/PROJECT-PLAN-PHASE2.md) | 第二阶段计划书 v0.3.0（范围已冻结、尚未实现）：Linux + Codex + WorkBuddy 的矩阵、契约、AC-P2、M8–M13、DEC-P2 |
+| [`docs/RELEASE-v0.3.0-demo.1.md`](docs/RELEASE-v0.3.0-demo.1.md) | 可体验测试 demo 的发布说明：包含/不包含什么、如何体验、验证证据与边界 |
 | [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点；v1 W0–W9、二阶段 W10–W17 启动卡 |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | 进度与验收台账：里程碑看板、AC 证据、冻结层回归检查 |
 | [`AGENTS.md`](AGENTS.md) | 仓库会话须知（每个新会话开工前必读） |
