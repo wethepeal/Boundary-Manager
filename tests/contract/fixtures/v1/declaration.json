@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "protectionMode": "soft",
+  "platform": "win32",
+  "adapterVersion": "0.1.0",
+  "rulesVersion": 1,
+  "execAllowlist": [],
+  "knownGaps": [
+    "shell-arbitrary-command",
+    "encoded-or-obfuscated-access",
+    "third-party-cli-exfiltration",
+    "plugin-or-profile-tampering",
+    "daemon-disabled",
+    "os-level-bypass",
+    "rt-env-file-rename",
+    "rt-payment-form-encoding",
+    "rt-hash-only-repackage"
+  ]
+}

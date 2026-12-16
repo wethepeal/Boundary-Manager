@@ -1,0 +1,33 @@
+{
+  "id": "evt-v1-fixture-1",
+  "ts": "2026-12-16T00:00:00.000Z",
+  "seq": 1,
+  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "kind": "decision",
+  "action": {
+    "kind": "fs.read",
+    "targets": [
+      {
+        "type": "path",
+        "value": "D:/work/fixture/file.txt"
+      }
+    ],
+    "confidence": "exact",
+    "raw": {
+      "tool": "read",
+      "argsDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "origin": {
+      "sessionId": "fixture-session",
+      "agentId": "agent-1",
+      "turn": 1,
+      "cwd": "D:/work/fixture"
+    }
+  },
+  "decision": {
+    "kind": "pass",
+    "ruleId": "fixture-rule",
+    "reason": "fixture"
+  },
+  "hash": "sha256:ddf8b705e4f1c4b337c4fb9b811f0f025ae5d1153056558e3e9cc38cdeb8138a"
+}

@@ -4,4 +4,6 @@ export * from './decision.js';
 export * from './policy.js';
 export * from './audit.js';
 export * from './platform.js';
+export * from './capabilities.js';
 export * from './evidence.js';
+export * from './install.js';

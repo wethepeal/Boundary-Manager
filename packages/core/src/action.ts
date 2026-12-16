@@ -1,3 +1,5 @@
+import type { AdapterId } from './platform.js';
+
 export type ActionKind =
   | 'fs.read'
   | 'fs.write'
@@ -32,6 +34,17 @@ export interface ActionOrigin {
   readonly agentId?: string;
   readonly turn?: number;
   readonly cwd?: string;
+  /**
+   * P2 additive（C-P2-04）：适配器族 id。v1 旧事件可缺失该字段，
+   * 缺失时 canonical hash 不变；新适配器（Codex/WorkBuddy）必须写。
+   */
+  readonly adapterId?: AdapterId;
+  /** 适配器 surface（如 WorkBuddy 的 desktop / code-cli）。 */
+  readonly surface?: string;
+  /** 宿主工具调用 id，用于关联 pre/post 与审计。 */
+  readonly toolCallId?: string;
+  /** 宿主/适配器产品版本（可选，v2 能力与证据声明可引用）。 */
+  readonly productVersion?: string;
 }
 
 export interface ActionRaw {

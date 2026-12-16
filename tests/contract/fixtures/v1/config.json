@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "profile": "work",
+  "target": "dsh",
+  "guard": {
+    "defaults": {
+      "unmatched": "allow",
+      "degradedMode": "deny"
+    },
+    "rules": [
+      {
+        "id": "fixture-secret-dir",
+        "path": "D:/work/fixture-secret",
+        "level": 6,
+        "note": "v1 compatibility fixture"
+      }
+    ],
+    "execAllowlist": []
+  },
+  "features": {
+    "guard": true,
+    "net": false,
+    "app": false,
+    "vault": false,
+    "twoFactor": false,
+    "scan": false
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "formatVersion": 2,
+  "protectionMode": "soft",
+  "platform": "linux",
+  "adapterVersion": "0.3.0-rc.1",
+  "host": {
+    "platform": "linux",
+    "distro": "Ubuntu 24.04",
+    "release": "24.04",
+    "arch": "x64"
+  },
+  "adapter": {
+    "id": "dsh",
+    "surface": "fixture-surface",
+    "productVersion": "0.3.0-rc.1",
+    "contractVersion": 2
+  },
+  "rulesVersion": 1,
+  "execAllowlist": [],
+  "capabilities": {
+    "claims": {
+      "tool.beforeVeto": {
+        "level": "enforce",
+        "reason": "fixture example only; not verification evidence",
+        "probeId": "fixture-probe",
+        "evidence": ["fixture"]
+      },
+      "hook.failClosed": {
+        "level": "unknown",
+        "reason": "fixture example: 未探测"
+      }
+    },
+    "degraded": ["fixture-degraded-example"]
+  },
+  "kek": {
+    "provider": "secret-service",
+    "osBound": true
+  },
+  "hookTrust": {
+    "status": "trusted",
+    "surface": "fixture-surface",
+    "note": "fixture example only"
+  },
+  "knownGaps": [
+    "shell-arbitrary-command",
+    "encoded-or-obfuscated-access",
+    "third-party-cli-exfiltration",
+    "plugin-or-profile-tampering",
+    "daemon-disabled",
+    "os-level-bypass",
+    "rt-env-file-rename",
+    "rt-payment-form-encoding",
+    "rt-hash-only-repackage",
+    "linux-kek-session-bound",
+    "linux-kek-explicit-file-fallback",
+    "linux-proc-visibility",
+    "linux-process-termination-limits",
+    "linux-path-alias-and-race",
+    "linux-app-signer-unavailable",
+    "adapter-hook-fail-open",
+    "adapter-hook-coverage",
+    "codex-hook-response-limits",
+    "workbuddy-hook-response-limits"
+  ]
+}

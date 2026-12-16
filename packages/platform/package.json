@@ -1,0 +1,18 @@
+{
+  "name": "@boundary-manager/platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "平台服务契约与测试 fake（P2 M8；Linux/Windows 实现由 W11/W12 提供）",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@boundary-manager/core": "workspace:*"
+  }
+}

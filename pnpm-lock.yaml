@@ -225,6 +225,12 @@ importers:
         specifier: workspace:*
         version: link:../policy
 
+  packages/platform:
+    dependencies:
+      '@boundary-manager/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/policy:
     dependencies:
       '@boundary-manager/app':
