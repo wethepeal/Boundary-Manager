@@ -1,7 +1,7 @@
 # 证据包离线审核说明（M7）
 
 > 适用版本：v1（Windows + DSH）；对应 `bm evidence export` / `bm evidence verify`
-> 相关：`docs/PROJECT-PLAN.md` §6.7、§9.4、§12；`packages/evidence/**`（`summary.md` 模板、`declaration.json` 空洞检查、`SIGNATURE`/manifest 校验）。
+> 相关：`docs/PROJECT-PLAN-PHASE1.md` §6.7、§9.4、§12（总入口 `docs/PROJECT-PLAN.md`）；`packages/evidence/**`（`summary.md` 模板、`declaration.json` 空洞检查、`SIGNATURE`/manifest 校验）。
 
 ## 1. 证据包里有什么
 

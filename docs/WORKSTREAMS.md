@@ -1,8 +1,8 @@
 # 阶段性功能开发的约束表（Workstreams）
 
-> 配套：`docs/PROJECT-PLAN.md`（需求与验收的唯一来源）· `AGENTS.md`（仓库级会话须知）
+> 配套：`docs/PROJECT-PLAN.md`（总入口）→ `docs/PROJECT-PLAN-PHASE1.md`（v1 需求/AC 唯一来源）/ `docs/PROJECT-PLAN-PHASE2.md`（二阶段需求/AC 唯一来源）· `AGENTS.md`（仓库级会话须知）
 > 目的：把每个功能大类交给一个独立会话，用「目录所有权 + 冻结契约 + 追加式扩展点」避免互相修改。
-> 状态：v1（M0–M7）已全部验收；**二阶段（v0.3，Linux + Codex + WorkBuddy）仅为规划中，W10–W17 均未开工、未验收**。v1 的 §1–§8、W1–W9 约束仍有效；二阶段额外规则、ownership、启动卡见 §10 起。
+> 状态：v1（M0–M7）已全部验收；**二阶段（v0.3.0，Linux + Codex + WorkBuddy）范围已由用户确认并冻结（DEC-P2-1…6），但 W10–W17 均未开工、未验收**。v1 的 §1–§8、W1–W9 约束仍有效；二阶段额外规则、ownership、启动卡见 §10 起。
 
 ---
 
@@ -23,7 +23,7 @@
 | `packages/adapters/sdk/src/index.ts` | `Adapter` SPI（当前只有 `detect` / `normalize`；`generate` / `install` 由 W2 在 M2 回填后再冻结） | W0 / lead 会话 |
 | 根配置：`package.json`、`pnpm-workspace.yaml`、`tsconfig.base.json`、`tsconfig.json`、`vitest.config.ts`、`.npmrc`、`.gitattributes`、`.prettierrc.json`、`.prettierignore`、`.gitignore` | 工程底座 | W0 |
 | `.github/workflows/**` | CI 门禁 | W0 |
-| `docs/PROJECT-PLAN.md`、`docs/WORKSTREAMS.md`、`AGENTS.md`、`README.md` | 计划、分工与说明 | W0（可提议，不直接写） |
+| `docs/PROJECT-PLAN*.md`、`docs/WORKSTREAMS.md`、`AGENTS.md`、`README.md` | 计划、分工与说明 | W0（可提议，不直接写） |
 | `pnpm-lock.yaml` | 依赖锁 | 仅由 `pnpm install` 产生；依赖版本升级走 W0 |
 | `apps/cli/src/index.ts`、`apps/cli/package.json`、`apps/cli/tsconfig.json` | CLI 壳（入口、参数分发） | W0 |
 | `apps/studio/src/shared/**`（W2 建立后） | Studio 主题与公共组件 | W2（其他流只读） |
@@ -95,7 +95,7 @@
 
 ```text
 你是 Boundary Manager 的 W1 会话：策略内核 + 审计链 + 守护进程宿主 + 证据包（里程碑 M1）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN.md 的 §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2、§11 M1。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROJECT-PLAN-PHASE1.md 的 §4.1、§5.2–§5.5、§6.7（含 6.7.1）、§8、§9.2、§11 M1。
 可写：packages/policy/**、packages/evidence/**、packages/daemon/**、apps/cli/src/commands/audit.ts、apps/cli/src/commands/evidence.ts；追加式：apps/cli/src/commands/index.ts（仅追加）。
 其余只读（core、sdk、根配置、CI、docs、其他功能包）。
 目标：
@@ -111,7 +111,7 @@
 
 ```text
 你是 Boundary Manager 的 W2 会话：生成器 + DSH 适配 + 守卫目录（里程碑 M2）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（M1 验收遗留 F-1…F-4）→ docs/PROJECT-PLAN.md 的 §3.2、§3.3、§5.4、§6.1、§6.7、§7.1、§11 M2。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（M1 验收遗留 F-1…F-4）→ docs/PROJECT-PLAN-PHASE1.md 的 §3.2、§3.3、§5.4、§6.1、§6.7、§7.1、§11 M2。
 可写：packages/guard/**、packages/adapters/dsh/**、templates/**、apps/studio/**、apps/cli/src/commands/build.ts；追加式：apps/cli/src/commands/index.ts、packages/policy/src/rules/index.ts（W1 已建立，末尾追加）、packages/daemon/src/modules.ts（W1 已建立，末尾追加）、apps/studio/src/features/index.ts（由你建立）。
 其余只读（core、sdk、policy/evidence/daemon 的公共接口、根配置、CI、docs、其他功能包）。
 已就绪的 W1 公共接口：@boundary-manager/policy（compilePolicy/signSnapshot/verifySnapshot/createPolicyEvaluator/evaluate/ruleModules 注册表）、@boundary-manager/evidence（buildEvidenceBundle/writeEvidenceBundle/verifyEvidenceBundle/verifyEvidenceBundles）、@boundary-manager/daemon（AuditStore/SnapshotService/startDaemon/DaemonModule）。
@@ -131,7 +131,7 @@
 
 ```text
 你是 Boundary Manager 的 W8 会话：本地启动器与隔离开发环境（里程碑 M2.5，插在 M2 与 M3 之间）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-5、F-6）→ docs/PROJECT-PLAN.md 的 §3.1、§4.1、§11 M2.5 与 AC-L。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-5、F-6）→ docs/PROJECT-PLAN-PHASE1.md 的 §3.1、§4.1、§11 M2.5 与 AC-L。
 可写：scripts/**、根 start-bm.cmd、apps/studio/server.mjs、apps/studio/server/api.mjs、apps/studio/README.md、apps/cli/src/commands/studio.ts；追加式：apps/cli/src/commands/index.ts（仅追加 import + push）；预授权修改：根 package.json 仅 scripts（新增 dev/start 等，不改依赖）、根 README.md 的开发段落。
 其余只读（core、policy、evidence、daemon、guard、net/app/vault/scan、adapters、apps/studio/src/**、根配置其余字段、CI、docs）。
 目标：
@@ -147,7 +147,7 @@
 
 ```text
 你是 Boundary Manager 的 W9 会话：前端界面打磨（横向工作流，当前轮 M2.6）。本流只改 Studio 的表现层，不改变任何功能与数据行为。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN.md 的 §3.2、§6.8、§11 M2.6 与 AC-U。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN-PHASE1.md 的 §3.2、§6.8、§11 M2.6 与 AC-U。
 先看 apps/studio/src/** 的页面与共享组件（可用 npm run dev 起服务后用浏览器工具截图/检查）；如果用户没有给出具体调整清单，先按页面列出可调项并请用户确认优先级。
 可写（表现层）：apps/studio/src/App.tsx、apps/studio/src/pages/**、apps/studio/src/shared/ui.tsx、apps/studio/src/shared/theme.css、apps/studio/src/features/<feature>/index.tsx（仅表现层；若该功能流正在开发中则不要动，改为记录需求）、apps/studio/index.html（title/favicon/meta）。
 只读（逻辑/配置）：apps/studio/server/**、src/shared/api.ts、src/shared/guard-model.ts、src/shared/studio-feature.ts、src/shared/types.ts、src/features/index.ts、src/main.tsx、apps/studio/package.json、vite.config.ts、tsconfig.json、apps/studio/test/**、根配置、CI、docs、其他包。
@@ -164,7 +164,7 @@
 
 ```text
 你是 Boundary Manager 的 W3 会话：网络与浏览器管理（里程碑 M3）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN.md 的 §6.2、§7.1、§11 M3。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1 → docs/PROJECT-PLAN-PHASE1.md 的 §6.2、§7.1、§11 M3。
 可写：packages/net/**、apps/studio/src/features/net/**、apps/cli/src/commands/net.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加：文件末尾追加 import + push/数组项）。
 其余只读。
 已就绪接口：@boundary-manager/policy（ruleModules 注册表、core 的 RuleModule）；@boundary-manager/daemon（DaemonModule + modules.ts、Router、AuditStore）；Studio（共享组件在 apps/studio/src/shared/** 只读，页面经 features/index.ts 追加；Studio 已有一性 token 入口与 Host/Origin 校验，服务端鉴权文件不在你的可写范围）。
@@ -178,7 +178,7 @@
 
 ```text
 你是 Boundary Manager 的 W4 会话：软件禁用（里程碑 M4）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN.md 的 §6.3、§11 M4。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN-PHASE1.md 的 §6.3、§11 M4。
 可写：packages/app/**、apps/studio/src/features/app/**、apps/cli/src/commands/app.ts；追加式：commands/index.ts、policy/src/rules/index.ts、daemon/src/modules.ts、studio/src/features/index.ts（四处仅追加）。
 按 P-2/P-3 模式预授权的集成触点：packages/adapters/dsh/**（types/config/policy-compile 增加 app 段与 features.app、调用 @boundary-manager/app 的校验/规则编译并入快照；package.json/tsconfig 加 workspace 依赖与项目引用，并执行 node .local\pnpm\package\bin\pnpm.cjs install 更新锁文件）、apps/studio/src/pages/OverviewPage.tsx（app 卡片可切换）、apps/studio/src/shared/api.ts（如需新调用封装）、apps/studio/server/api.mjs（如需 app 配置同步到 daemon；不改 W8 鉴权）、相关测试。其余只读；超出范围写契约变更请求。
 目标：软件清单（注册表/AppX/安装目录）；WMI 进程采样与新增进程事件；禁用命中时杀进程并联动中断；人类自行启动不误杀；Studio 页；CLI 命令；**把 app 规则接入配置校验 → 快照编译 → 插件 evaluate（与 net 相同接法），并补「配置→编译→快照→evaluate(app.launch)」联调测试**。
@@ -190,7 +190,7 @@
 
 ```text
 你是 Boundary Manager 的 W5 会话：加密库 + 双因素认证（里程碑 M5）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN.md 的 §6.4、§6.5、§9、§11 M5、AC-V、AC-2。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（P-2/P-3 的集成接法）→ docs/PROJECT-PLAN-PHASE1.md 的 §6.4、§6.5、§9、§11 M5、AC-V、AC-2。
 可写：packages/crypto/**、packages/vault/**、apps/studio/src/features/vault/**、apps/cli/src/commands/secret.ts（2FA 相关命令可放 apps/cli/src/commands/twofa.ts）；追加式：apps/cli/src/commands/index.ts、packages/daemon/src/modules.ts、apps/studio/src/features/index.ts、packages/policy/src/rules/index.ts（仅末尾追加，如需要 secret 规则模块）。
 按 P-2/P-3/P-4 模式预授权的集成触点：packages/adapters/dsh/**（types/config 放行 features.vault / features.twoFactor 与相关配置段；如需把 secret/2fa 规则接入快照则改 policy-compile 并补测试；如需插件侧触发 2FA/审批则改 plugin.ts/runtime.ts；MCP 客户端接线可改 generator.ts）、**templates/dsh-bundle/**（把 cordis.patch.yml 里的 MCP 客户端占位替换为指向本机 daemon 的 `boundary-manager` MCP server；如需 stdio 桥脚本可加到 bundle 并在 package.json files 中声明）**、apps/studio/src/pages/OverviewPage.tsx（vault / twoFactor 卡片改为已实现/可切换）、apps/studio/src/shared/api.ts、apps/studio/server/api.mjs（新增 vault/2FA 相关路由与配置同步；绝不动 W8 的 token/Host/Origin 校验与既有路由鉴权）、相关测试。其余只读；超出范围写契约变更请求。
 目标：
@@ -207,7 +207,7 @@
 
 ```text
 你是 Boundary Manager 的 W6 会话：项目脱敏扫描（里程碑 M6）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（集成接法）→ docs/PROJECT-PLAN.md 的 §6.6、§11 M6、AC-S。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1/§3.2（集成接法）→ docs/PROJECT-PLAN-PHASE1.md 的 §6.6、§11 M6、AC-S。
 可写：packages/scan/**、apps/studio/src/features/scan/**、apps/cli/src/commands/scan.ts；追加式：apps/cli/src/commands/index.ts、packages/daemon/src/modules.ts、apps/studio/src/features/index.ts、packages/policy/src/rules/index.ts（仅末尾追加，如需要）。
 按 P-2/P-3/P-4 模式预授权的集成触点：packages/adapters/dsh/**（config/types 放行 features.scan 与 scan 配置段；如需把 scan 设置纳入快照则改 policy-compile 并补测试；不改既有 guard/net/app/vault 语义）、apps/studio/src/pages/OverviewPage.tsx（scan 卡片改为已实现/可切换）、apps/studio/src/shared/api.ts、apps/studio/server/api.mjs（新增 scan 运行/状态/报告路由与配置同步；绝不动 W8 的 token/Host/Origin 校验与既有路由鉴权）、相关测试。其余只读；超出范围写契约变更请求。
 目标：规则包 v1、熵检测、git 历史流式扫描、等级 L0–L4、JSON/MD/SARIF 报告、黑白名单、`bm scan`、Studio 页；默认不联网；扫描运行可记入审计（如需要）。
@@ -220,7 +220,7 @@
 
 ```text
 你是 Boundary Manager 的 W7 会话：硬化与交付（里程碑 M7）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-1/F-7/F-10/F-11）→ docs/PROJECT-PLAN.md 的 §9、§11 M7、§12、§13。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md → docs/PROGRESS.md §3.1（F-1/F-7/F-10/F-11）→ docs/PROJECT-PLAN-PHASE1.md 的 §9、§11 M7、§12、§13。
 可写：scripts/**、tests/e2e/**、tests/redteam/**。以下为预授权的集成/收口触点（按 P-2/P-3/P-4 模式）：apps/cli/src/commands/doctor.ts（新增）、apps/cli/src/commands/evidence.ts（仅 `--trusted-key` 与 summary/审核说明相关）、apps/cli/src/commands/index.ts（仅末尾追加 doctor/install 等命令注册）、packages/evidence/**（summary 模板、declaration/离线审核说明；不改哈希链与验签语义）、apps/studio/server/api.mjs 与 apps/studio/src/pages/OverviewPage.tsx 或 features 下最小环境检测展示（仅在实现 Studio 环境检测时需要）、packages/app/src/{config.ts,daemon.ts} 及对应测试（仅 F-10 收口）、根 README.md（安装/卸载/doctor/离线审核段落）及 docs/ 下新增交付文档（如 docs/OFFLINE-REVIEW.md、docs/INSTALL.md；不改 PROJECT-PLAN/PROGRESS/WORKSTREAMS/AGENTS，台账由 lead 维护）。其余只读；超出范围写契约变更请求。
 目标：
 1) 安装/卸载/自启：一键安装/卸载脚本（放 scripts/，或提供 bm install/uninstall 命令）；把生成 bundle 装进真实 DSH profile 并可卸载回滚；自启按 v1 Windows 实现；Windows 实测并给出可复现命令与期望输出（重复安装、损坏/回滚场景有保护）。
@@ -283,13 +283,14 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 | 2026-12-16 | M7 验收：W7 通过（doctor/红队/性能/安装卸载与真实 DSH 证据）；F-1/F-7/F-10/F-11 关闭；新增 F-12（W2 解析误报）、F-13（W1 证据包空洞/缓解口径）；W9（M2.6）仍按需 |
 | 2026-12-14 | 初版（M0）：建立 W0–W7 分工、冻结层、4 个追加式文件、7 张启动卡 |
 | 2026-12-16 | W0 二阶段规划（v0.3 规划稿，待用户确认）：新增 W10–W17、ownership、追加式扩展点/依赖图/启动卡、AC-P2；v1 W1–W9 与冻结层历史不变。M8–M13 全部未开始，M2.6/W9 仍未开始 |
+| 2026-12-16（Decision） | 用户接受全部推荐项：写入 DEC-P2-1…6，二阶段冻结为 v0.3.0；W10 可启动、W11–W17 待前置；计划书拆为 PROJECT-PLAN-PHASE1/2，W10–W17 启动卡与路径更新。仍未实现/验收 |
 
 ---
 
-## 10. 二阶段（v0.3）适用规则与不变量
+## 10. 二阶段（v0.3.0）适用规则与不变量
 
-1. **先读**：`AGENTS.md` → 本文件 §2–§5 **以及 §10–§16** → `docs/PROJECT-PLAN.md` v0.3 的 §15–§28 → `docs/PROGRESS.md` 的二阶段看板/待确认项 → 你的启动卡（§14）。开工先核对你所在会话是否已获用户确认的范围；`OPEN-P2-*` 未回答时只做启动卡里的只读 spike，不写业务代码。
-2. **v1 不变量**：M0–M7 的已验收结论、tag `m7`、v1 证据包 9 项 `knownGaps`、Windows+DSH 配置/数据/行为不得被重写。`docs/PROJECT-PLAN.md` 的 §1–§14 属于 v1 基线；除已记录的 §9.4 口径校正外，不用二阶段去“顺手改”。`M2.6/W9` 仍为可选未开始，不得标完成。
+1. **先读**：`AGENTS.md` → 本文件 §2–§5 **以及 §10–§16** → `docs/PROJECT-PLAN-PHASE2.md` v0.3.0 的 §15–§28（总入口 `docs/PROJECT-PLAN.md`）→ `docs/PROGRESS.md` 的二阶段看板 → 你的启动卡（§14）。用户已于 2026-12-16 接受全部推荐项，范围决策见计划 §27.2 的 `DEC-P2-1…6`；不需要再等待同一问题确认，但 W15/W16 起点须按 §27.3 钉住精确 CLI 版本并记录。
+2. **v1 不变量**：M0–M7 的已验收结论、tag `m7`、v1 证据包 9 项 `knownGaps`、Windows+DSH 配置/数据/行为不得被重写。`docs/PROJECT-PLAN-PHASE1.md` 的 §0–§14 与附录属于 v1 基线；除已记录的 §9.4 口径校正外，不用二阶段去“顺手改”。`M2.6/W9` 仍为可选未开始，不得标完成。
 3. **二阶段冻结层（与 v1 分开）**：
 
    | 项 | 谁可改 | 说明 |
@@ -297,7 +298,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
    | `packages/core/**`、`packages/adapters/sdk/**` | 仅 W10（契约先行）；之后默认再次冻结 | W10 必须只做 C-P2-01…07 的契约变更和测试，不改业务逻辑；任何后续改动走新的契约请求 |
    | `packages/platform/**` | W10 建接口/fake；W11 实现默认 provider；W17 仅缺陷/集成修复 | 平台差异只在这里实现并注入；纯 `policy` 不依赖它 |
    | `packages/evidence/**`、`apps/cli/src/commands/evidence.ts` | W17（v2 与兼容） | 在 M13 之前不改 v1 9 项及当前 verify 语义；W10 只改 core 类型 |
-   | `docs/PROJECT-PLAN.md`、`docs/WORKSTREAMS.md`、`docs/PROGRESS.md`、`AGENTS.md` | W0 / lead | 功能会话只读；发现需变更写缺口/请求 |
+   | `docs/PROJECT-PLAN*.md`、`docs/WORKSTREAMS.md`、`docs/PROGRESS.md`、`AGENTS.md` | W0 / lead | 功能会话只读；发现需变更写缺口/请求 |
    | `.github/workflows/**`、根 `package.json` scripts | W0 预授权 W11（双 OS CI 起步）、W17（最终门禁） | 不改依赖版本/包管理器，不为通过而删门禁；脚本必须先给 W0 审 diff |
    | 新增包 manifest/tsconfig、锁文件 | 对应流经 pnpm install 生成 | 新 workspace 包由 `packages/*` 或 `packages/adapters/*` 自动纳入；根 `tsconfig.json` refs 的改动由 W10 做契约脚手架，其余流只加自己包内引用，不手工改锁 |
 
@@ -308,20 +309,20 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 
 ---
 
-## 11. 二阶段工作流总表（拟派发；未开工）
+## 11. 二阶段工作流总表（范围已冻结；未开工）
 
-> 通用禁令：不碰 v1 冻结层/别的流独占目录/非本流里程碑功能；不改 `docs/` 主台账。所有新流必须先完成启动卡中“目标版本/用户确认”前置。`T` = 目标待验收；全部状态 ⬜。
+> 通用禁令：不碰 v1 冻结层/别的流独占目录/非本流里程碑功能；不改 `docs/` 主台账。范围已冻结（DEC-P2-1…6）；W10 可立即启动，后续流仍需前置验收。`T` = 目标待验收；全部状态 ⬜。
 
 | 代号 | 会话主题 | 里程碑 | 依赖前置 | 独占目录（可写） | 出口/AC（定义见计划 §23） |
 |---|---|---|---|---|---|
-| **W10** | 契约与平台抽象（契约先行） | M8 | 用户回答 §27 阻塞项；v1 基线 | `packages/core/**`、`packages/adapters/sdk/**`、新 `packages/platform/**`（接口/fake 部分）、新 `tests/contract/**`；为建新工程可改 `tsconfig.json`/`tsconfig.base.json` 的必要引用、根 scripts（仅新增 verify 相关），`pnpm-lock.yaml` 由安装生成 | C-P2-01…07 实施/类型冻结；**AC-P2-C-1…5**；v1 527 基线不退化。禁止 Linux 业务、真实适配器、证据实现 |
-| **W11** | Linux 运行时与系统集成 | M9 | M8/W10；`OPEN-P2-1`（验证时） | `packages/platform/**`（Linux/Win provider 实现）、`packages/daemon/**`、`apps/studio/server.mjs`、`apps/studio/server/**`、`scripts/**`、`apps/cli/src/commands/{doctor,studio}.ts`、`tests/e2e/linux-*`、新 `tests/platform/**`、`.github/workflows/ci.yml`；预授权最小改动：`packages/adapters/dsh/src/local-env.ts`、`templates/dsh-bundle/mcp-bridge.cjs`（仅路径发现/平台兼容，不改 v1 拦截语义）+对应测试；根 scripts 可增 Linux/双矩阵门禁 | XDG 权限/路径、bmd/Studio HTTP 防护、浏览器打开、Linux 安装/卸载/systemd user/XDG 自启、doctor、双 OS CI 起步。**AC-P2-LX-1…8**。禁止改 guard/app/crypto/scan/net 业务语义（它们属于 W12–W14） |
+| **W10** | 契约与平台抽象（契约先行） | M8 | DEC-P2-1…6 已确认；v1 基线 | `packages/core/**`、`packages/adapters/sdk/**`、新 `packages/platform/**`（接口/fake 部分）、新 `tests/contract/**`；为建新工程可改 `tsconfig.json`/`tsconfig.base.json` 的必要引用、根 scripts（仅新增 verify 相关），`pnpm-lock.yaml` 由安装生成 | C-P2-01…07 实施/类型冻结；**AC-P2-C-1…5**；v1 527 基线不退化。禁止 Linux 业务、真实适配器、证据实现 |
+| **W11** | Linux 运行时与系统集成 | M9 | M8/W10；按 DEC-P2-1（Ubuntu 24.04 / Debian 13 x86_64） | `packages/platform/**`（Linux/Win provider 实现）、`packages/daemon/**`、`apps/studio/server.mjs`、`apps/studio/server/**`、`scripts/**`、`apps/cli/src/commands/{doctor,studio}.ts`、`tests/e2e/linux-*`、新 `tests/platform/**`、`.github/workflows/ci.yml`；预授权最小改动：`packages/adapters/dsh/src/local-env.ts`、`templates/dsh-bundle/mcp-bridge.cjs`（仅路径发现/平台兼容，不改 v1 拦截语义）+对应测试；根 scripts 可增 Linux/双矩阵门禁 | XDG 权限/路径、bmd/Studio HTTP 防护、浏览器打开、Linux 安装/卸载/systemd user/XDG 自启、doctor、双 OS CI 起步。**AC-P2-LX-1…8**。禁止改 guard/app/crypto/scan/net 业务语义（它们属于 W12–W14） |
 | **W12** | Linux 凭据与 vault / MCP | M10 | M8；W10 的 KekProvider 扩展（可与 M9 并行） | `packages/crypto/**`、`packages/vault/**`、`apps/cli/src/commands/{secret,twofa}.ts`、相关测试 `packages/{crypto,vault}/test/**`；必要时在自有包内加依赖 | Secret Service provider、fail-closed/file-degraded 显式、稳定 Linux owner 身份、vault/2FA 注入/MCP 路径验证。**AC-P2-KEK-1…5**。不改 SDK/core；不改 Windows DPAPI 语义；不碰 DSH 生成器 |
 | **W13** | Linux 路径与软件禁用 | M10 | M8；可与 W11/W12 并行，联调等 W11 | `packages/guard/**`、`packages/app/**`、`apps/cli/src/commands/app.ts`、新 `tests/app-linux/**`/`tests/guard-linux/**`；预授权最小改动：`packages/adapters/dsh/src/{normalize,runtime,policy-compile}.ts` 与相关测试（仅平台路径语义接线，不改 v1 拦截/生成语义） | POSIX 路径语义、shell allowlist、`/proc` sampler + PID 复用、TERM→KILL/后代、desktop+dpkg/rpm 清单。**AC-P2-FS-1…2、PROC-1…2、APP-1…2**。不碰 W12 的密钥或 W14 的 net/scan；不杀系统进程 |
 | **W14** | Linux 网络、浏览器与扫描适配 | M10 | M8；可与 W11/W12/W13 并行；真实 CDP 等 W11 基础 | `packages/net/**`、`packages/scan/**`、`apps/cli/src/commands/{net,scan}.ts`、对应测试；必要时自己的包内依赖 | URL/CDP Linux 实连与降级、扫描路径/大小写/行尾/git 历史/性能。**AC-P2-NET-1、SCAN-1…2**。不改 core/platform；不将 Windows 测试数字复用为 Linux 证据 |
-| **W15** | 适配器共享 kit + Codex 适配 | M11 | M10 完成；M8；`OPEN-P2-3/4/6`；仅做只读 spike 可早于 M10 | 新 `packages/adapters/kit/**`、`packages/adapters/codex/**`、新 `templates/codex-bundle/**`、`apps/cli/src/adapters/catalog.ts`（新建，登记 dsh/codex）、`apps/cli/src/commands/build.ts`（泛化为多 target）、`apps/cli/package.json`/tsconfig（自己的依赖）、`packages/adapters/{kit,codex}/test/**`、新 `tests/e2e/codex/**`；可读 `packages/adapters/dsh` 但不改其语义 | 共享 hook runtime、能力探测、正常化、bundle、可审阅安装/验证、JSON deny/pass 不越权、MCP、隔离真实 E2E。**AC-P2-CDX-1…8**。不改 DSH 生成器/插件行为；不写 live profile |
-| **W16** | WorkBuddy 适配（按确认形态） | M12 | M10；W15 的 kit/通用 build 基础（若用户指定 WorkBuddy 优先，则由 W16 先建 kit 契约，W15 后复用，序号语义互换）；`OPEN-P2-2/4` | 新 `packages/adapters/workbuddy/**`、新 `templates/workbuddy-bundle/**`、`packages/adapters/workbuddy/test/**`、新 `tests/e2e/workbuddy/**`；共享 `apps/cli/src/adapters/catalog.ts` 仅末尾追加本流一行（等 W15 已落；若并行则 rebase 后追加）；`apps/cli/package.json`/tsconfig 自己的依赖 | 选择并验证 Desktop 5.8.3 或 WorkBuddy Code CLI 的受支持安装/钩子/MCP/输出/审批/卸载+Linux 适用形态。**AC-P2-WB-1…8**。不改 core/evidence；不用未文档化改法冒充官方支持；受阻即报告 blocked |
-| **W17** | 二阶段集成、证据、红队与交付 | M13 | M8–M12 的必需出口，W0 预验收 | `packages/evidence/**`、`apps/cli/src/commands/evidence.ts`、`apps/studio/src/**`（仅多适配器选择/能力降级展示/集成所需）、`apps/cli/src/commands/{build,install?}.ts` 如做最终接线、`tests/e2e/**`、`tests/redteam/**`、新 `tests/compat/**`、`scripts/bench.mjs`、`.github/workflows/**`、`README.md`（仅最终安装/支持矩阵）、`docs/{INSTALL,USER-GUIDE,TESTER-GUIDE,OFFLINE-REVIEW,REDTEAM,PERFORMANCE}.md`；不改 PROJECT-PLAN/WORKSTREAMS/PROGRESS/AGENTS | 证据 v2/双版本校验、迁移 fixture、红队、性能双 OS、CI 最终矩阵、文档收口、总体验收建议。**AC-P2-EV-1…3、MIG-1…2、RT-1、PERF-1、CI-1、DOC-1、DEL-1**。遇到业务缺陷退回 owning 流，不顺手改 v1 语义；W0 出总验收报告 |
+| **W15** | 适配器共享 kit + Codex 适配 | M11 | M10 完成；M8；DEC-P2-3/4/6；版本钉住见计划 §27.3；只读 spike 可早于 M10 | 新 `packages/adapters/kit/**`、`packages/adapters/codex/**`、新 `templates/codex-bundle/**`、`apps/cli/src/adapters/catalog.ts`（新建，登记 dsh/codex）、`apps/cli/src/commands/build.ts`（泛化为多 target）、`apps/cli/package.json`/tsconfig（自己的依赖）、`packages/adapters/{kit,codex}/test/**`、新 `tests/e2e/codex/**`；可读 `packages/adapters/dsh` 但不改其语义 | 共享 hook runtime、能力探测、正常化、bundle、可审阅安装/验证、JSON deny/pass 不越权、MCP、隔离真实 E2E。**AC-P2-CDX-1…8**。不改 DSH 生成器/插件行为；不写 live profile |
+| **W16** | WorkBuddy 适配（DEC-P2-2 已冻结 surface） | M12 | M10；M11/W15 的 kit/通用 build 基础；DEC-P2-2/4；版本钉住见计划 §27.3 | 新 `packages/adapters/workbuddy/**`、新 `templates/workbuddy-bundle/**`、`packages/adapters/workbuddy/test/**`、新 `tests/e2e/workbuddy/**`；共享 `apps/cli/src/adapters/catalog.ts` 仅末尾追加本流一行（等 W15 已落；不能并行；rebase 后追加）；`apps/cli/package.json`/tsconfig 自己的依赖 | 验证 **Windows Desktop 5.8.3** + **Windows/Linux WorkBuddy Code CLI** 的受支持安装/钩子/MCP/输出/审批/卸载；Linux x86_64 按 DEC-P2-1。**AC-P2-WB-1…8**。不改 core/evidence；不用未文档化改法冒充官方支持；受阻即报告 blocked |
+| **W17** | 二阶段集成、证据、红队与交付 | M13 | M8–M12 的必需出口，W0 预验收 | `packages/evidence/**`、`apps/cli/src/commands/evidence.ts`、`apps/studio/src/**`（仅多适配器选择/能力降级展示/集成所需）、`apps/cli/src/commands/{build,install?}.ts` 如做最终接线、`tests/e2e/**`、`tests/redteam/**`、新 `tests/compat/**`、`scripts/bench.mjs`、`.github/workflows/**`、`README.md`（仅最终安装/支持矩阵）、`docs/{INSTALL,USER-GUIDE,TESTER-GUIDE,OFFLINE-REVIEW,REDTEAM,PERFORMANCE}.md`；不改 PROJECT-PLAN*.md/WORKSTREAMS/PROGRESS/AGENTS | 证据 v2/双版本校验、迁移 fixture、红队、性能双 OS、CI 最终矩阵、文档收口、总体验收建议。**AC-P2-EV-1…3、MIG-1…2、RT-1、PERF-1、CI-1、DOC-1、DEL-1**。遇到业务缺陷退回 owning 流，不顺手改 v1 语义；W0 出总验收报告 |
 
 > W0（lead）继续负责计划/契约评审、台账、最终总结验收与总验收报告；W0 不代替 W10 写契约代码、也不代替 W17 修证据代码。W9（M2.6）仍按需独立，不属 P2；如 W9 与 P2 UI 改动并行，禁止同时碰 `apps/studio/src/**`，以功能优先并 rebase。
 
@@ -340,7 +341,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
    | `packages/daemon/src/modules.ts`、`apps/cli/src/commands/index.ts`、`apps/studio/src/features/index.ts`、`packages/policy/src/rules/index.ts` | 继续按 v1 规则末尾追加 | 任何需要者 | 新命令/页/规则不得改旧行；若超过 3 行或改接口头，走契约请求 |
 
 3. **非共享但易冲突文件**（不要并行改）：`apps/cli/src/commands/build.ts`（W15 泛化、W16 必要时 append-only、W17 最终接线）；`apps/cli/src/commands/doctor.ts`（W11 做 Linux 平台检查，W15/W16 只通过适配器能力接口接入可选探测器，不并行改）；`scripts/install-lib.mjs`（W11 主改；W15/W16 提供 adapter install 计划在各自包内，由 W17 接 CLI 安装入口）。这些文件若必须由后来者补，先 rebase、只做局部更动并在汇报列 diff 理由。
-4. **冻结/版本化文件**：`packages/core/**`、`packages/adapters/sdk/**` 在 W10 后被再次冻结；`docs/PROJECT-PLAN.md`、`WORKSTREAMS.md`、`PROGRESS.md`、`AGENTS.md` 全程只读功能流。`packages/evidence` 旧 9 项/formatVersion 1 在 W17 也不得改写，只能新增 v2 分支。
+4. **冻结/版本化文件**：`packages/core/**`、`packages/adapters/sdk/**` 在 W10 后被再次冻结；`docs/PROJECT-PLAN*.md`、`WORKSTREAMS.md`、`PROGRESS.md`、`AGENTS.md` 全程只读功能流。`packages/evidence` 旧 9 项/formatVersion 1 在 W17 也不得改写，只能新增 v2 分支。
 5. 其他目录（包括 `docs/`、别人包、`node_modules`、`.local`、真实 profile）只读。需要新增目录不在本表，先在汇报写请求，不要先改。
 
 ---
@@ -348,7 +349,7 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
 ## 13. 二阶段依赖图与并行规则
 
 ```text
-                    用户确认 OPEN-P2-1..6
+              DEC-P2-1…6 已确认（2026-12-16）→ W10 可启动
                              │
                         W10 (M8 契约)
                        ╱       │        ╲
@@ -358,45 +359,47 @@ AC 清单：AC-x-N ✅ / ❌（每条给证据：命令 + 输出摘要，或测�
                       W14 (M10 net/scan)   ← 可与 W12/W13 并行，联调用 W11
                              │
               M10 出口（Linux+DSH 功能可用）
-                         ╱       ╲
-             W15 (M11 kit+Codex)  W16 (M12 WorkBuddy，如需 kit 则依赖 W15)
+                         │
+             W15 (M11 kit+Codex)
+                         │
+             W16 (M12 WorkBuddy，复用 W15 的 kit)
                          ╲       ╱
                           W17 (M13 证据/红队/CI/文档/总集成)
                                    │
                             W0 总体验收/台账
 ```
 
-- **关键路径**：用户确认 → W10 → W11（+W12/W13/W14）→ M10 → W15/W16 → W17 → W0 复验。M11/M12 的先后按用户优先项；若并行，先约定 kit owner（默认 W15），W16 不重复实现 kit。
+- **关键路径**：W10 → W11（+W12/W13/W14）→ M10 → W15（Codex/kit）→ W16（WorkBuddy）→ W17 → W0 复验；顺序已由 DEC-P2-3 固定为 Codex 先、WorkBuddy 后。
 - **可并行（M8 后）**：W11 与 W12/W13/W14 目录基本不重叠；W12、W13、W14 彼此可并行；共享的 `packages/platform` 由 W11 实现、其他流只消费；它们如需要 platform 接口未覆，先向 W10/W11 提需求，不各自新增路径实现。
 - **不可并行写**：任何同时写 `apps/cli/src/commands/build.ts`、`doctor.ts`、`apps/studio/src/**`、`apps/cli/src/adapters/catalog.ts` 的会话；v1 W9 与 P2 UI 改动。
 - 并行采用独立 git worktree（参考 §8）；完成后 rebase main 并只把共享文件末尾追加合并；不得用“都先拉一个分支最后手工合并覆盖”的方式。每流结束须自测并记录平台/版本，W0 再验收。
 
 ---
 
-## 14. 二阶段会话启动卡（直接复制给新会话；未开工）
+## 14. 二阶段会话启动卡（直接复制给新会话；W10 可启动）
 
-> 使用前先由用户确认 `OPEN-P2-*` 并把答案回填给 W0；未确认时，仅允许启动卡里“先做只读 spike”的部分，并且不得写代码或 live profile。每张卡中的目录对应当前拟议 ownership，若与用户确认后的 v0.3.0 有出入，以 W0 更新的表为准。
+> 2026-12-16 用户已确认全部推荐项，范围/版本策略冻结见 `docs/PROJECT-PLAN-PHASE2.md` §27.2（`DEC-P2-1…6`）；**W10 可直接启动，不需要再次等待用户确认同一问题**。W11–W17 仍需各自前置 AC/W0 复验；精确 Codex/WorkBuddy Code CLI 版本分别在 W15/W16 起点钉住。每张卡的 ownership 以本表为准，修改先由 W0 更新文档。
 
 ### W10
 
 ```text
 你是 Boundary Manager 二阶段 W10 会话：契约与平台抽象（M8，契约先行）。
-开工前读：AGENTS.md → docs/WORKSTREAMS.md §2–§5、§10–§16 → docs/PROJECT-PLAN.md v0.3 §15–§18、§23–§28 → docs/PROGRESS.md 二阶段看板/待确认项 → docs/PHASE2-RESEARCH.md。
-先确认用户已回答 docs/PROJECT-PLAN.md §27 的 OPEN-P2-*（至少阻塞项）；未确认时只可整理现状/草案，不要提交业务代码。
+开工前读：AGENTS.md → docs/WORKSTREAMS.md §2–§5、§10–§16 → docs/PROJECT-PLAN-PHASE2.md v0.3.0 §15–§18、§23–§28 → docs/PROGRESS.md 二阶段看板 → docs/PHASE2-RESEARCH.md。
+用户已于 2026-12-16 确认全部推荐项（DEC-P2-1…6，见计划 §27.2）；范围已冻结，W10 可直接启动，无需再次等待确认。W10 只需要落实 v0.3.0 契约，不实现业务。
 可写：packages/core/**、packages/adapters/sdk/**、新 packages/platform/**（只做接口/fake，不做 Linux provider 业务）、新 tests/contract/**；为加新包可做根 tsconfig reference/必要 scripts 的最小改动；pnpm-lock 由 pnpm install 生成。其余只读（packages/evidence 的实现、功能包、adapters/dsh、docs、CI 等）。
 目标（只做 M8）：
 1) 按 C-P2-01…07 实现契约：AdapterId 增加 workbuddy（保留 dsh/codex/claude-code，claude-code 仍不可选）；结构化能力报告（host/surface/version/level/evidence，unknown 不是支持）；additive AdapterV2 SPI（探测/规范化/生成/可审阅安装计划/验证/卸载）；core 的可选 ActionOrigin 适配器字段；EvidenceDeclaration formatVersion 2 类型与版本策略（不实现 evidence 包）；HostInfo/HostPaths/KekProvider 扩展/进程与安装驱动等 platform provider 接口与 fake。
 2) 写契约测试与 v1 兼容 fixture；明确 PROTOCOL_VERSION/CONFIG_SCHEMA_VERSION/ADAPTER_CONTRACT_VERSION 结论，任何实际破坏性协议变更先报告 W0，不静默改。
 3) 不实现 Linux provider、不写 Codex/WorkBuddy 适配器/模板/证据 v2 实现、不改已验收 DSH 行为。
-AC：AC-P2-C-1…5（定义见 PROJECT-PLAN §23.1）。验证：npm run verify + node node_modules/vitest/vitest.mjs run packages/core/test packages/adapters/sdk/test packages/platform/test tests/contract（测试路径按实际建立）；对比 v1 tests/基线不减少。
-完成标准：仅改本卡范围、有契约层代码与测试（不是只有文档）、npm run verify 全绿、已 commit/push；按 WORKSTREAMS §7 汇报身份/改动/AC 证据/验证/未完成/契约变更请求/遗留风险，并在回报中写“二阶段仍只是规划/契约先行，不宣称 Linux/Codex/WorkBuddy 已实现”。若 OPEN 未答导致无法冻结，停止并汇报 blocking，不自行造答案。
+AC：AC-P2-C-1…5（定义见 PROJECT-PLAN-PHASE2 §23.1）。验证：npm run verify + node node_modules/vitest/vitest.mjs run packages/core/test packages/adapters/sdk/test packages/platform/test tests/contract（测试路径按实际建立）；对比 v1 tests/基线不减少。
+完成标准：仅改本卡范围、有契约层代码与测试（不是只有文档）、npm run verify 全绿、已 commit/push；按 WORKSTREAMS §7 汇报身份/改动/AC 证据/验证/未完成/契约变更请求/遗留风险，并在回报中写“已落实契约，不宣称 Linux/Codex/WorkBuddy 已实现/验收”。若发现范围/版本策略确有矛盾，报告 W0，不自行改 DEC。
 ```
 
 ### W11
 
 ```text
 你是 Boundary Manager 二阶段 W11 会话：Linux 运行时与系统集成（M9）。
-开工前读：AGENTS.md → WORKSTREAMS §2–§5、§10–§16 → PROJECT-PLAN §15–§19、§23.2、§25、§27–§28 → PROGRESS 二阶段。先确认用户已确认 OPEN-P2-1 的参考发行版/架构；未确认只做只读 spike。
+开工前读：AGENTS.md → WORKSTREAMS §2–§5、§10–§16 → PROJECT-PLAN-PHASE2 §15–§19、§23.2、§25、§27–§28 → PROGRESS 二阶段。DEC-P2-1 已冻结：Ubuntu 24.04 LTS / Debian 13 x86_64、systemd 桌面 + 可解锁 Secret Service；不需要再次确认范围。
 前置：W10/M8 已验收；可写：packages/platform/**（Win/Linux provider 实现）、packages/daemon/**、apps/studio/server.mjs、apps/studio/server/**、scripts/**、apps/cli/src/commands/{doctor,studio}.ts、tests/e2e/linux-*、tests/platform/**、.github/workflows/ci.yml；预授权最小改动 packages/adapters/dsh/src/local-env.ts、templates/dsh-bundle/mcp-bridge.cjs 的路径发现 + 测试；根 scripts 可加验证入口。其余只读。
 目标：XDG config/data/state/runtime 统一 HostPaths（Linux）；0700/0600 安全写；Windows 路径保持；bmd/Studio Host/Origin/Bearer 与 token 防护；xdg-open 打开失败回退/--no-open；统一 Node installer + Linux 薄 sh 包装；systemd --user 优先、XDG autostart 兜底、可回滚幂等卸载；Linux doctor 不把 SKIP 报 pass；CI 加 Windows+Linux 双矩阵起步；不把 Linux 非正式旧路径当稳定数据。
 出口 AC：AC-P2-LX-1…8、并保持 v1 Windows DSH regression。验证：npm run verify；双 OS 测试/Actions run；实际 Linux 命令与文件 mode 证据；npm run dev/bm studio --no-open；安装/卸载/登录重启自启证据（真实用户会话；CI 不能代替）。不实现 KEK/guard/app/net/scan 业务（W12–W14）；不改 v1 DSH 拦截/生成语义；不写 live profile；commit/push + 按 §7 汇报。
@@ -406,7 +409,7 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN §23.1）。验证：npm run verify 
 
 ```text
 你是 Boundary Manager 二阶段 W12 会话：Linux 凭据与 vault（M10）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §17.5、§18.2、§19.4、§22、§23.3、§25 → PROGRESS。依赖 W10；若 W11 尚未完成，遵守自己独占目录并用 fake HostPaths 测试；真实系统证据可等 W11 集成。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §17.5、§18.2、§19.4、§22、§23.3、§25 → PROGRESS。依赖 W10；若 W11 尚未完成，遵守自己独占目录并用 fake HostPaths 测试；真实系统证据可等 W11 集成。
 可写：packages/crypto/**、packages/vault/**、apps/cli/src/commands/{secret,twofa}.ts、相关 test/**。其余只读。
 目标：Linux 默认 Secret Service KekProvider（临时合成 key 验证）；不可用/锁定 fail-closed（不默认回退）；显式 file-degraded 仅在用户开启时，0600 且 osBound=false 警示/证据；Windows DPAPI 不变；fake/memory provider 可注入；稳定 Linux owner 身份（不要 hostname）；Linux vault add/list/use/read/2FA/lease 真实链路，无明文入日志/DB/证据；MCP/注入路径接入由 W11/kit 联调，必要时只改自己包内公共导出。不得改 DSH 生成器/插件语义；如要改 core/evidence 合同先提请求。
 出口：AC-P2-KEK-1…5。验证：npm run verify；node ... vitest run packages/crypto packages/vault；Linux 临时 keyring/D-Bus 或明确可复现的 fake+真实链路分层证据；搜索明文 0 命中。commit/push + 按 §7 汇报；不要宣称 W11 的安装/自启/其他功能已完成。
@@ -416,7 +419,7 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN §23.1）。验证：npm run verify 
 
 ```text
 你是 Boundary Manager 二阶段 W13 会话：Linux 路径语义与软件禁用（M10）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §17–§18、§19.5–§19.6、§22–§23.3、§25 → PROGRESS。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §17–§18、§19.5–§19.6、§22–§23.3、§25 → PROGRESS。
 前置 W10；可写：packages/guard/**、packages/app/**、apps/cli/src/commands/app.ts、相关 tests；预授权最小改动 packages/adapters/dsh/src/{normalize,runtime,policy-compile}.ts 及对应测试（仅平台路径默认/接线，不改 v1 拦截/生成语义）。其余只读。
 目标：POSIX 路径（大小写敏感、\ 字面量、..、symlink/悬空、段边界）与平台感知默认；补 POSIX shell/runtime allowlist（isShell+二次确认）；Linux /proc 采样（正确解析 comm、ppid、starttime+boot_id、权限状态、PID 复用）；TERM→宽限→KILL、后代/身份核验、killFailed 如实；desktop + dpkg/rpm 清单，signer 不可用；daemon/Studio 联调、F-10 保持、默认人类不误杀（说明归因局限）。不实现 KEK/net/scan；不杀系统/用户活动进程，测试只用无害临时进程。
 出口：AC-P2-FS-1…2、AC-P2-PROC-1…2、AC-P2-APP-1…2，v1 guard/app 测试回归。验证：npm run verify；node ... vitest run packages/guard packages/app；在真实 Linux 的 /proc、清单与无害临时进程 kill 证据。commit/push + §7 汇报。
@@ -426,7 +429,7 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN §23.1）。验证：npm run verify 
 
 ```text
 你是 Boundary Manager 二阶段 W14 会话：Linux 网络、浏览器与扫描适配（M10）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §18–§19.7、§23.3、§25 → PROGRESS。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §18–§19.7、§23.3、§25 → PROGRESS。
 可写：packages/net/**、packages/scan/**、apps/cli/src/commands/{net,scan}.ts、相关 tests。其余只读；依赖 W10，真实 CDP 等 W11。
 目标：Linux 上验证并修正 URL 规范化/黑白名单/支付/外发、工具参数通道与真实 Chromium/Chrome 的 loopback CDP 实连/降级状态；扫描 Linux 大小写敏感/反斜杠文件名/CRLF-LF/git 历史/白名单/排除原因/SARIF 的 / URI、默认无明文不联网；10 万行 <60s、内存<500MB、可中断按 Linux 实测记录。不得改 core/policy/guard/app；不改 v1 URL/扫描纯逻辑语义；不把 Windows 旧数字当 Linux 证据，不联网下载浏览器/模型。
 出口：AC-P2-NET-1、AC-P2-SCAN-1…2。验证：npm run verify；node ... vitest run packages/net packages/scan；Linux 真实 CDP 无害页面 + 临时 git 仓库扫描/性能证据。commit/push + §7 汇报。
@@ -436,52 +439,52 @@ AC：AC-P2-C-1…5（定义见 PROJECT-PLAN §23.1）。验证：npm run verify 
 
 ```text
 你是 Boundary Manager 二阶段 W15 会话：共享适配器 kit + Codex 适配（M11）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §16–§18、§20、§22–§25 → PROGRESS → PHASE2-RESEARCH.md。前置 M10 完成、OPEN-P2-3/4/6 已确认；先做隔离只读 spike 确定可安装/可测试的 Codex CLI 版本、hooks 与安装面，不写 live profile。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §16–§18、§20、§22–§25 → PROGRESS → PHASE2-RESEARCH.md。前置 M10 完成；DEC-P2-3 已冻结为 Codex CLI（Windows+Linux）、先 Codex 后 WorkBuddy，降级已按 DEC-P2-4 接受。W15 起点先做隔离只读 spike 钉住一个可安装/可测试的 Codex CLI 稳定版并写入报告，不写 live profile。
 可写：新 packages/adapters/kit/**、packages/adapters/codex/**、templates/codex-bundle/**、apps/cli/src/adapters/catalog.ts（新建，登记 dsh/codex）、apps/cli/src/commands/build.ts（泛化多 target，保留 dsh 默认行为/测试）、apps/cli/package.json/tsconfig 自己的依赖与测试、tests/e2e/codex/**。不得改 packages/adapters/dsh 生成/插件语义、core/sdk/evidence/v1 9 gaps。
 目标：kit（验签快照、策略求值、hook 输入输出抽象、审计 spool、2FA 挑战/一次性 lease 桥、通用 MCP stdio bridge）+ Codex bundle/检测/规范化/PreToolUse（pass 无 allow；JSON deny，Windows/Linux 回归）/deferred ask+2FA/PostToolUse 审计降级/MCP vault 注入/隔离安装信任与卸载/证据交付点；无真实凭据，真实 E2E 用临时 CODEX_HOME/profile + 本地 mock provider。不能实现/仅文档支持的（ask、输出改写、轮次中断、fail-closed）明确降级并写 capability/证据，不夸大。
-出口：AC-P2-CDX-1…8。验证：npm run verify；node ... vitest run packages/adapters/kit packages/adapters/codex tests/e2e/codex（实际路径为准）；目标版本隔离真实 E2E 原始日志、hook 未信任/校验失败负例；v1 DSH build/verify 回归。commit/push + §7 汇报；若真实宿主无法无凭据驱动，按未验证如实报告并请求用户决定，不用假宿主充数。
+出口：AC-P2-CDX-1…8。验证：npm run verify；node ... vitest run packages/adapters/kit packages/adapters/codex tests/e2e/codex（实际路径为准）；目标版本隔离真实 E2E 原始日志、hook 未信任/校验失败负例；v1 DSH build/verify 回归。commit/push + §7 汇报；若真实宿主无法无凭据驱动，按未验证如实报告，不用假宿主充数。
 ```
 
 ### W16
 
 ```text
-你是 Boundary Manager 二阶段 W16 会话：WorkBuddy 适配（M12，形态按 OPEN-P2-2）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §16–§18、§21–§25、§27 → PROGRESS → PHASE2-RESEARCH.md。先确认用户选定 Desktop 5.8.3 / WorkBuddy Code CLI/两者，以及版本、Linux 发行版范围；未确认只做只读 spike。前置 M10；复用 W15 的 kit 与通用 build 约定（如需先建 kit 与 lead 协调顺序/owner）。
+你是 Boundary Manager 二阶段 W16 会话：WorkBuddy 适配（M12，DEC-P2-2 已冻结 surface）。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §16–§18、§21–§25、§27 → PROGRESS → PHASE2-RESEARCH.md。DEC-P2-2 已冻结：Windows Desktop 5.8.3 + Windows/Linux WorkBuddy Code CLI，Linux 仅 Tier 1 x86_64，Desktop Linux 不做。W16 起点先钉住一个可安装/可隔离测试的 Code CLI 精确版本并写入报告，不以未测最新版代替。前置 M11/M10 完成；复用 W15 的 kit 与通用 build 约定。
 可写：新 packages/adapters/workbuddy/**、templates/workbuddy-bundle/**、tests/e2e/workbuddy/**；共享 apps/cli/src/adapters/catalog.ts 仅末尾追加自己的登记；apps/cli/package.json/tsconfig 自己包依赖。其余只读。不得改 core/sdk/evidence/v1 gaps/DSH 语义/其他流目录。
-目标：按选定 surface 版本做只读 detect（Desktop vs Code CLI 分开、版本/安装根/插件/hooks 状态）；产出确定性无凭据 bundle（.codebuddy-plugin/plugin.json、hooks/hooks.json、mcp.json/.mcp.json 按目标文档/实测）；经该 surface 受支持方式在隔离 profile/一次性用户/VM 安装、验证 hook 实际加载、卸载；PreToolUse（pass 不输出 allow 绕权限，JSON deny/ask/2FA 统一挑战、一次 lease）、MCP vault 注入、PostToolUse 输出脱敏仅在实测支持时启用，否则禁 secret.read；不承诺整轮中断/fail-closed；Windows Git Bash/Node 引号与 Linux shell 实测；若 Desktop 无受支持第三方安装入口就报告 blocked，不用私有改写冒充。
-出口：AC-P2-WB-1…8。验证：npm run verify；node ... vitest run packages/adapters/workbuddy；隔离真实宿主 E2E 证据（版本/命令/日志）；Linux/Windows 适用 surface 各自证据；无真实凭据/live profile 未改。commit/push + §7 汇报。
+目标：分别对 Windows Desktop 5.8.3 与 Windows/Linux Code CLI 做只读 detect（版本/安装根/插件/hooks 状态）；产出确定性无凭据 bundle（.codebuddy-plugin/plugin.json、hooks/hooks.json、mcp.json/.mcp.json 按目标文档/实测）；经各 surface 受支持方式在隔离 profile/一次性用户/VM 安装、验证 hook 实际加载、卸载；PreToolUse（pass 不输出 allow 绕权限，JSON deny/ask/2FA 统一挑战、一次 lease）、MCP vault 注入、PostToolUse 输出脱敏仅在实测支持时启用，否则禁 secret.read；不承诺整轮中断/fail-closed；Windows Git Bash/Node 引号与 Linux shell 实测；若 Desktop 无受支持第三方安装入口就报告 blocked，不用私有改写冒充。
+出口：AC-P2-WB-1…8。验证：npm run verify；node ... vitest run packages/adapters/workbuddy；隔离真实宿主 E2E 证据（版本/命令/日志）；Windows Desktop 5.8.3、Windows/Linux Code CLI 各自证据；无真实凭据/live profile 未改。commit/push + §7 汇报。
 ```
 
 ### W17
 
 ```text
 你是 Boundary Manager 二阶段 W17 会话：集成、证据、红队与交付（M13）。
-开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN §22–§28 → PROGRESS 二阶段与所有 M8–M12 交接报告。依赖 M8–M12 必需 AC 已通过。
-可写：packages/evidence/**、apps/cli/src/commands/evidence.ts、apps/studio/src/**（仅多适配器选择/能力降级展示/集成所需）、apps/cli/src/commands/build.ts/安装入口的最终接线（只做集成）、tests/e2e/**、tests/redteam/**、tests/compat/**、scripts/bench.mjs、.github/workflows/**、README.md 最终安装/支持矩阵、docs/{INSTALL,USER-GUIDE,TESTER-GUIDE,OFFLINE-REVIEW,REDTEAM,PERFORMANCE}.md；不改 PROJECT-PLAN/WORKSTREAMS/PROGRESS/AGENTS。业务缺陷退回 owning 流，不顺手改 v1 语义。
+开工前读：AGENTS.md → WORKSTREAMS §10–§16 → PROJECT-PLAN-PHASE2 §22–§28 → PROGRESS 二阶段与所有 M8–M12 交接报告。依赖 M8–M12 必需 AC 已通过。
+可写：packages/evidence/**、apps/cli/src/commands/evidence.ts、apps/studio/src/**（仅多适配器选择/能力降级展示/集成所需）、apps/cli/src/commands/build.ts/安装入口的最终接线（只做集成）、tests/e2e/**、tests/redteam/**、tests/compat/**、scripts/bench.mjs、.github/workflows/**、README.md 最终安装/支持矩阵、docs/{INSTALL,USER-GUIDE,TESTER-GUIDE,OFFLINE-REVIEW,REDTEAM,PERFORMANCE}.md；不改 PROJECT-PLAN*.md/WORKSTREAMS/PROGRESS/AGENTS。业务缺陷退回 owning 流，不顺手改 v1 语义。
 目标：v2 evidence 双版本实现（v1 9 项/输出不变；v1 golden 继续通过；v2 host/adapter/surface/能力/KEK/信任/新 gaps 必填；summary 披露）；迁移/回滚/兼容 fixture；多 adapter CLI/Studio 选择与能力禁用；二阶段红队清单；双 OS CI 最终矩阵；Linux/Windows 性能复测（DSH 阈值与新 hook 冷启动口径分开）；文档收口（README/USER/TESTER/INSTALL/OFFLINE-REVIEW/REDTEAM/PERFORMANCE），M2.6/W9 仍标未开始，不伪造总验收报告。
 出口：AC-P2-EV-1…3、MIG-1…2、RT-1、PERF-1、CI-1、DOC-1、DEL-1；全部 M8–M12 必需 AC 有证据。验证：npm run verify；node ... tests/compat tests/redteam tests/e2e；双 OS CI 实际 run；bench 原始结果；文档里的逐平台命令复跑。commit/push + §7 汇报；W0 复验后由 W0 写总验收报告。
 ```
 
 ---
 
-## 15. 二阶段文档更新任务（本规划轮只登记，不提前宣称）
+## 15. 二阶段文档更新任务（M13/W17 执行，不提前宣称）
 
-> 本轮只更新 `PROJECT-PLAN.md`、`WORKSTREAMS.md`、`PROGRESS.md`、`AGENTS.md`、新增调研附录；README、USER-GUIDE、TESTER-GUIDE 等保持 v1 适用口径，W17/M13 前不得把二阶段写为可用。
+> 计划书已拆分（`PROJECT-PLAN.md` 总入口 + PHASE1/PHASE2 分册）并记录 DEC-P2-1…6；README、USER-GUIDE、TESTER-GUIDE 等仍保持“v1 已验收、二阶段未实现”的口径，W17/M13 前不得把二阶段写为可用。W17 负责最终支持矩阵/文档，W0 审核。
 
 | 文档 | 必须随二阶段更新的任务（W17 负责，W0 审） | 不可做 |
 |---|---|---|
 | `README.md` | v1 状态保持；待 M13 后改“平台/工作站”列表为最终确认矩阵；加入 Linux 安装/卸载/自启、Codex/WorkBuddy 安装与信任步骤、doctor/证据 v2、未支持/降级链接；不要现在把 T 写成已完成 | 不在 M13 前宣称 Linux/Codex/WorkBuddy 支持；不把 W9 写成完成 |
 | `docs/USER-GUIDE.md` | 按最终平台拆章节/Linux 路径与权限/KEK 选择与 file-degraded 警示、WorkBuddy surface/版本、Codex hook 信任/`/hooks`、真实降级、恢复/备份/卸载、安全说明更新；M2.6 状态保持 | 不继续写“仅 Windows+DSH”、不写“绝对防绕过” |
 | `docs/TESTER-GUIDE.md` | 双 OS 隔离步骤、真实宿主不写 live/无真实凭据、fake KEK provider、新 AC/验证命令、v1 golden/兼容测试、失败/跳过判读、清理步骤 | 不把 CI 未覆盖/假宿主当真实 E2E |
-| `docs/INSTALL.md` | Linux XDG/systemd user/XDG autostart、卸载回滚、doctor、codex/WorkBuddy 安装计划与备份，保留 Windows v1 段；最终发行版/surface 版本表 | 不把未确认发行版或 WorkBuddy Desktop 第三方安装当官方支持 |
+| `docs/INSTALL.md` | Linux XDG/systemd user/XDG autostart、卸载回滚、doctor、codex/WorkBuddy 安装计划与备份，保留 Windows v1 段；最终发行版/surface 版本表 | 不把 DEC 未纳入的发行版或 WorkBuddy Desktop Linux 第三方安装当官方支持 |
 | `docs/OFFLINE-REVIEW.md` / `docs/REDTEAM.md` / `docs/PERFORMANCE.md` | v2 证据与 verifier 兼容/错误码、新 knownGaps、红队新增项、双 OS 性能原始口径与实测值；保留 v1 历史结果 | 不改写历史结果；不把未测当通过 |
-| `AGENTS.md` / `docs/PROGRESS.md` / `docs/WORKSTREAMS.md` | 状态更新只有 W0；新流完成后填证据、契约变更、下一棒；本规划轮写占位/待确认 | 功能会话不改台账；不得伪造验收日期/tag |
+| `AGENTS.md` / `docs/PROGRESS.md` / `docs/WORKSTREAMS.md` | 状态更新只有 W0；新流完成后填证据、契约变更、下一棒 | 功能会话不改台账；不得伪造验收日期/tag |
 
 ---
 
 ## 16. 二阶段开工门禁（W0 检查）
 
-1. 用户已回答 §27 `OPEN-P2-1…6`（至少影响启动的 1–4）；W0 写入 v0.3.0 冻结记录与 DEC。
+1. 用户已确认全部推荐项，W0 已写入 v0.3.0 冻结记录与 `DEC-P2-1…6`（`docs/PROJECT-PLAN-PHASE2.md` §27.2）；计划书已拆分。W10 可启动，不再等待用户重复确认。
 2. W10 的契约变更单独评审/合入，v1 基线门禁全绿；否则 W11–W17 不开工写代码。
 3. 每个会话启动前检查：live profile 未动（没有新增 shield/测试配置）、只写独占目录、无真实凭据、目标版本冻结、commit/证据。
 4. M8–M12 每个出口由 W0 复验后更新 `PROGRESS`；M13 出口后 W0 才写“二阶段已验收”与总验收报告。**本文件当前没有二阶段 ✅。**

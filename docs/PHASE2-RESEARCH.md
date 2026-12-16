@@ -1,6 +1,6 @@
 # 二阶段（v0.3）只读事实调研附录
 
-> 日期：2026-12-16（Asia/Shanghai）。维护：W0 / lead。用途：给 [`PROJECT-PLAN.md`](PROJECT-PLAN.md) §16–§28 的平台/适配器计划提供可追溯输入。
+> 日期：2026-12-16（Asia/Shanghai）。维护：W0 / lead。用途：给 [`PROJECT-PLAN-PHASE2.md`](PROJECT-PLAN-PHASE2.md) §16–§28 的平台/适配器计划提供可追溯输入。
 > 本附录只记录**调研事实与来源**，不是验收证据，也不表示任何二阶段能力已经实现。本轮未修改任何 live profile、未安装/卸载真实插件、未写真实凭据。
 
 ## 1. 方法与边界
@@ -42,7 +42,7 @@
 | 版本探测 | 执行 `.codex/plugins/.plugin-appserver/codex.exe --version` 无 stdout，退出码 **-1073741819**（0xC0000005）；文件版本元数据为空 | **没有取得可信安装版本**；不写“Codex x.y.z 已安装” |
 | PATH/安装记录 | `Get-Command codex` 无结果；常见卸载键未找到 Codex/OpenAI 条目；`Get-StartApps` 无 Codex；`%LOCALAPPDATA%\Programs` 无 Codex | 安装来源/是否有 Desktop 入口待 W15 在隔离测试环境确认 |
 | 插件/扩展迹象 | `.codex/plugins/cache/openai-bundled/**/.codex-plugin/plugin.json`，`openai-primary-runtime/**`；`codex-app-tools/.mcp.json` 展示 MCP 服务及 `tools.<tool>.approval_mode` 示例 | 只能证明本机有 Codex 插件缓存；缓存含多个版本目录，不能据此断言当前 CLI 加载了哪个版本 |
-| 结论 | 版本/形态是 `OPEN-P2-3` 的阻塞输入；W15 必须先在可隔离环境钉版本 | 本机状态不作为任何已支持声明 |
+| 结论 | 用户已确认只做 Codex CLI；W15 起点必须在可隔离环境钉住精确稳定版并记录（DEC-P2-3 / §27.3） | 本机状态不作为任何已支持声明，也不作为版本依据 |
 
 ### 2.4 仓库/CI 基线（只读核对）
 
@@ -77,7 +77,7 @@
 | [WorkBuddy 桌面端插件（官方）](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Plug-In) | 插件组件包含技能、MCP 连接、快捷指令、自动化规则（Hooks）、智能体；市场可安装/启停/更新 | 证明 Desktop 产品面有 hooks；未给本地第三方插件安装/开发格式 |
 | [WorkBuddy Code 插件参考（官方）](https://www.workbuddy.cn/docs/cli/plugins-reference) | 插件可提供 Skills、Agents、Hooks、MCP、LSP；Hooks 位于 `hooks/hooks.json` 或 `plugin.json` 内联；事件表含 `PreToolUse`/`PermissionRequest`/`PostToolUse`/`PostToolUseFailure`/`SessionStart`/`Stop` 等；插件 MCP 用 `mcp.json`（优先）或 `.mcp.json`，路径用 `${CODEBUDDY_PLUGIN_ROOT}`/`${CODEBUDDY_PLUGIN_DATA}`；CLI 有 `codebuddy plugin install/disable/uninstall/list`；清单位置 `.codebuddy-plugin/plugin.json`（也识别 `.workbuddy-plugin` 等） | WorkBuddy Code CLI 的安装/钩子基础面；不要把它直接当 Desktop 5.8.3 的配置格式 |
 | [WorkBuddy Code Hook 参考（官方）](https://www.workbuddy.cn/docs/cli/hooks) | 文档针对 CodeBuddy Code v1.16.0+，标注 **Beta**；支持 27+ 事件；`PreToolUse` 输出 `permissionDecision: allow\|deny\|ask`、`permissionDecisionReason`、`modifiedInput`；`PostToolUse` 支持 `additionalContext`/`updatedToolOutput`；`allow` 绕过权限系统；退出码 2 阻断、其他非零继续（部分事件例外）；Windows command hook 强制 Git Bash（文档安全指南）；多来源 hook 合并、外部修改需 `/hooks` 审查；`prompt` hooks 调用 LLM（有网络/数据外发风险） | 我们的命令 hook 不用 prompt 类型，避免把工具输入发给模型；使用 JSON 输出；`ask` 存在但不等于 BM 2FA；输出改写可用性必须按目标版本实测 |
-| [WorkBuddy Code CLI 安装指南（官方）](https://www.workbuddy.cn/docs/cli/installation) | npm 包 `@tencent-ai/codebuddy-code`（命令 `codebuddy`/`cbc`/`codebuddy-code`）；原生二进制 Beta 支持 macOS/Linux（arm64/x86_64）/Windows x86_64；默认配置目录 macOS/Linux `~/.codebuddy`、Windows `%USERPROFILE%\.codebuddy`；可由 `CODEBUDDY_CONFIG_DIR` 覆盖；Node 要求 ≥18.20（仅该工具自身，不是 BM 的 Node 要求） | WorkBuddy Code CLI 是 Linux 可行候选；官方只说明支持 Linux 平台类别，不代替我们确认发行版/版本；BM 仍需 Node ≥24 |
+| [WorkBuddy Code CLI 安装指南（官方）](https://www.workbuddy.cn/docs/cli/installation) | npm 包 `@tencent-ai/codebuddy-code`（命令 `codebuddy`/`cbc`/`codebuddy-code`）；原生二进制 Beta 支持 macOS/Linux（arm64/x86_64）/Windows x86_64；默认配置目录 macOS/Linux `~/.codebuddy`、Windows `%USERPROFILE%\.codebuddy`；可由 `CODEBUDDY_CONFIG_DIR` 覆盖；Node 要求 ≥18.20（仅该工具自身，不是 BM 的 Node 要求） | 已由 DEC-P2-2 选为 Windows/Linux 的 WorkBuddy surface；官方只说明支持 Linux 平台类别，实际验收限 DEC-P2-1 的 Ubuntu 24.04/Debian 13 x86_64；精确 CLI 版本 W16 起点钉住；BM 仍需 Node ≥24 |
 | [WorkBuddy 企业版安装指南（官方）](https://www.workbuddy.cn/docs/enterprise/215235198401355776) | WorkBuddy 桌面端支持 Windows/macOS/Linux/鸿蒙；Linux 环境要求列统信 UOS、银河麒麟桌面操作系统 V10、x86_64/ARM64；其他发行版可从官网下载 `.deb`，并注明具体兼容范围随版本变化 | **不能说 WorkBuddy Desktop 在 Ubuntu 等主线发行版受支持**；若用户要 Linux Desktop，需确认国产发行版/架构/测试环境 |
 | [WorkBuddy Code CLI 权限模式/安全文档索引](https://www.workbuddy.cn/docs/cli/security) | 仅确认文档存在，不作为本次细节依据 | W16 启动时按目标版本补读权限/工具/审批具体页 |
 
@@ -89,4 +89,4 @@
 2. WorkBuddy 在本机 Desktop 5.8.3 有真实插件 hook 证据；同时 WorkBuddy Code CLI 文档提供更丰富的 Beta hook 面与 Linux 入口。二者架构、配置根和验收需分开；用户必须先选形态/版本。若要求 Desktop 且要主流 Linux，需面对官方只列 UOS/麒麟的边界。
 3. Linux 工作不是“改路径字符串”：KEK、XDG 权限、systemd/XDG、自启、`/proc`、终止、清单、路径大小写和 CI 都是独立工作项；v1 的现有非 Windows 兜底（特别是 `file-degraded` 默认）不能直接当二阶段答案。
 4. 证据 v2 必须与 v1 并行；F-13 已证明“向旧已知洞清单追加必填项”会破坏旧包，故不能重复该做法。
-5. 本轮没有修改任何业务代码、live profile 或真实凭据；以下事项仍待用户确认：Linux 发行版/版本/架构、WorkBuddy 形态/版本、Codex 版本/形态、优先级、是否接受降级、可提供的隔离测试环境。见 `PROJECT-PLAN.md` §27。
+5. 本轮只做只读调研，没有修改任何业务代码、live profile 或真实凭据。**2026-12-16 用户随后确认接受全部推荐项**：范围/平台/surface/降级/测试隔离/版本策略均已冻结为 `DEC-P2-1…6`（见 `PROJECT-PLAN-PHASE2.md` §27.2）。精确 Codex CLI 与 WorkBuddy Code CLI 版本分别在 W15/W16 起点钉住（§27.3）；在钉住前，不把这些版本细节当作已验证。

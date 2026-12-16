@@ -5,15 +5,15 @@
 ## 这是什么项目
 
 Boundary Manager（边界管理器）：给会用电脑的 AI 装边界防火墙。v1 场景是 **AI 交付测试时的合规留证**，仅 Windows + DSH。
-v1 的需求与已验收标准是 `docs/PROJECT-PLAN.md` v0.2（M0–M7 已验收，tag `m7`）。**二阶段（v0.3：Linux + Codex + WorkBuddy）目前只是规划稿，尚未实现/验收**；v0.3 的 §15–§28、`docs/WORKSTREAMS.md` §10–§16 只有在用户确认 `OPEN-P2-*` 后才适用。二阶段仍以 `docs/PROJECT-PLAN.md` 为需求/AC 唯一来源、以 `docs/WORKSTREAMS.md` 为分工/ownership 唯一来源。
+v1 的需求与已验收标准是 `docs/PROJECT-PLAN-PHASE1.md`（原 v0.2；M0–M7 已验收，tag `m7`）。**二阶段（v0.3.0：Linux + Codex + WorkBuddy）范围已由用户于 2026-12-16 确认并冻结（DEC-P2-1…6），但尚未实现/验收**；需求以 `docs/PROJECT-PLAN-PHASE2.md` §15–§28 为准，分工/ownership 以 `docs/WORKSTREAMS.md` §10–§16 为准。`docs/PROJECT-PLAN.md` 是轻量总入口/拆分索引；不要把它当长篇正文。
 
 ## 开工前必须做
 
-1. 读 `docs/WORKSTREAMS.md` 的 §2–§5 和你的启动卡（§6）。
+1. v1 会话读 `docs/WORKSTREAMS.md` §2–§5 和启动卡 §6；二阶段会话读 §10–§16 和启动卡 §14。
 2. 回复第一句声明身份：「我是 Wx（主题），做 Mx」。
 3. 只写自己独占目录；冻结文件只读；追加式共享文件只允许末尾追加。
 4. 需要改冻结文件 → 不改，写进汇报的「契约变更请求」。
-5. 二阶段会话先读 `WORKSTREAMS.md` §10–§16 与计划书 v0.3 §15–§28；没有用户确认/前置验收不得开工实现，不得沿用 v1 W1–W9 的 ownership 写 v0.3 文件。`W10` 是独立契约先行任务。
+5. 二阶段会话先读 `WORKSTREAMS.md` §10–§16 与 `docs/PROJECT-PLAN-PHASE2.md` §15–§28；范围已确认，但前置里程碑未过时不得越序开工，不得沿用 v1 W1–W9 的 ownership 写二阶段文件。**下一个可启动的是 W10（契约先行）**；W15/W16 起点分别钉住精确 Codex CLI / WorkBuddy Code CLI 版本。
 
 ## 硬性规则
 
@@ -36,8 +36,8 @@ v1 的需求与已验收标准是 `docs/PROJECT-PLAN.md` v0.2（M0–M7 已验�
 - M5 ✅（tag `m5`）：加密库 + 双因素认证已验收（后置项见 `docs/PROGRESS.md` §3.1）。
 - M6 ✅（tag `m6`）：项目脱敏扫描已验收（后置项见 `docs/PROGRESS.md` §3.1）。
 - M7 ✅（tag `m7`）：硬化与交付已验收；F-1/F-7/F-10/F-11 已收口，F-12/F-13 已收尾。
-- 收尾：F-12（W2）/F-13（W1）均已收口；使用指南已产出（`docs/USER-GUIDE.md`、`docs/TESTER-GUIDE.md`）；W0 已在 2026-12-16 的 v0.3 规划稿中把 §9.4 校正为与 declaration 一致的 9 项；**总验收报告仍未产出**；W9（M2.6）仍按需且未开始。
-- **二阶段（规划中，勿当已完成）**：`docs/PROJECT-PLAN.md` v0.3 规划稿、`docs/WORKSTREAMS.md` §10–§16、`docs/PHASE2-RESEARCH.md` 已写入；M8–M13 / W10–W17 全为 ⬜ 未开始，待用户回答计划书 §27 的 `OPEN-P2-1…6`。Linux、Codex、WorkBuddy 没有任何已验收支持；不得将 T/T? 写成已支持，不得改 live profile 或使用真实凭据做测试。
+- 收尾：F-12（W2）/F-13（W1）均已收口；使用指南已产出（`docs/USER-GUIDE.md`、`docs/TESTER-GUIDE.md`）；§9.4 已校正为与 declaration 一致的 9 项；**总验收报告仍未产出**；W9（M2.6）仍按需且未开始。
+- **二阶段（v0.3.0，范围已冻结；尚未实现/验收）**：计划书已拆为 `PROJECT-PLAN-PHASE1.md` / `PROJECT-PLAN-PHASE2.md`，入口为 `PROJECT-PLAN.md`；`WORKSTREAMS.md` §10–§16、`PHASE2-RESEARCH.md` 已写入。用户接受全部推荐项（`DEC-P2-1…6`）：Linux Tier 1 = Ubuntu 24.04 LTS + Debian 13 x86_64；Codex CLI 先（Win+Linux）、WorkBuddy Code CLI（Win+Linux）与其 Windows Desktop 5.8.3 后；接受声明过的降级并强制披露；W15/W16 起点钉住精确版本。M8–M13 / W10–W17 全为 ⬜ 未开始，**当前仅 W10 可启动**；Linux、Codex、WorkBuddy 没有任何已验收支持；不得将 T/T? 写成已支持，不得改 live profile 或使用真实凭据做测试。
 
 ## 本机环境注意（Windows，2026-12-14 实测）
 
@@ -57,7 +57,9 @@ v1 的需求与已验收标准是 `docs/PROJECT-PLAN.md` v0.2（M0–M7 已验�
 
 | 文件 | 用途 |
 |---|---|
-| `docs/PROJECT-PLAN.md` | 需求、架构、验收标准、里程碑（唯一来源） |
+| `docs/PROJECT-PLAN.md` | 项目计划书总入口（分册索引/阅读规则，无正文） |
+| `docs/PROJECT-PLAN-PHASE1.md` | 第一阶段 v1 需求、架构、AC、M0–M7（已验收基线；原 v0.2） |
+| `docs/PROJECT-PLAN-PHASE2.md` | 第二阶段 v0.3.0 已冻结实施基线（§15–§28；M8–M13 未开始/未验收） |
 | `docs/WORKSTREAMS.md` | 会话分工、目录所有权、启动卡（开工必读） |
 | `docs/PROGRESS.md` | 进度与验收台账（lead 维护；功能会话只读） |
 | `docs/PHASE2-RESEARCH.md` | 二阶段只读调研事实与官方来源（v0.3 规划输入；不是验收证据） |

@@ -1,7 +1,7 @@
 # 进度与验收台账
 
-> 维护者：W0 / lead 会话（本文件与 `docs/PROJECT-PLAN.md`、`docs/WORKSTREAMS.md` 同属 W0 维护；功能会话只读）。
-> **2026-12-16 二阶段规划状态**：v1 M0–M7 的 ✅ 记录保持原样；`docs/PROJECT-PLAN.md` v0.3 的二阶段（Linux + Codex + WorkBuddy）只完成**只读调研与规划稿**，M8–M13 / W10–W17 **全部 ⬜ 未开始/未验收**，且待 `OPEN-P2-*` 用户确认。本文件新增二阶段占位台账，不把目标写成结果；M2.6/W9 仍 ⬜ 未开始。
+> 维护者：W0 / lead 会话（本文件与 `docs/PROJECT-PLAN*.md`、`docs/WORKSTREAMS.md` 同属 W0 维护；功能会话只读）。
+> **2026-12-16 二阶段状态**：用户已确认全部推荐项，范围冻结为 `v0.3.0`（`docs/PROJECT-PLAN-PHASE2.md` §27.2 的 `DEC-P2-1…6`）；计划书已拆为第一阶段/第二阶段分册。二阶段只完成调研、规划与契约前设计，M8–M13 / W10–W17 **全部 ⬜ 未开始/未验收**；W10 契约先行可启动。v1 M0–M7 的 ✅ 记录保持原样；本文件不把目标写成结果，M2.6/W9 仍 ⬜ 未开始。
 > 用法：每轮功能会话结束后，你回到 lead 会话；lead 按 §4 检查 → 更新 §1–§3 → 给出下一个功能大类的启动提示词。
 
 ---
@@ -23,17 +23,17 @@
 | M6 脱敏扫描 | W6 | ✅ 已验收 | 2026-12-16 | 通过（真实 DSH 安装不属于本里程碑；扫描页仅本机浏览器实测） | commit `6d881f4`；479 tests / 50 files；模拟仓库实测：默认脱敏（JSON/MD/SARIF 均无明文）、git 历史命中（historyOnly=true / inHead=false / commits）、`--fail-on L4` 退出码 2、白名单模式列出未扫描项、10 万行扫描 161ms；Studio 扫描页渲染 0 错误；CI success（`692fede`）；tag `m6` |
 | M7 硬化与交付 | W7 | ✅ 已验收 | 2026-12-16 | 通过（红队 13/14 被拦或明确记为已知洞；新发现 F-12/F-13 记入 §3.1 收尾） | commit `8522e7f`；522 tests / 56 files；`docs/{E2E-DSH,INSTALL,M7-DELIVERY,OFFLINE-REVIEW,PERFORMANCE,REDTEAM}.md`；lead 复跑 bench 四项全 PASS（策略 p95 0.323ms、端到端 p95 0.514ms、daemon 内存 61.83MB、启动 305.58ms）；核对 live `web` profile 无 shield、`w7e2e/w7rollback/w7probe` 已清理、Startup 无残留自启项；F-1/F-7/F-10/F-11 收口；lead CI 修复 `9b1d40e`（8.3 短名模拟用例仅 Windows 运行）；CI success（`9b1d40e`）；tag `m7` |
 
-### 1.1 二阶段里程碑占位（v0.3 规划稿，全部未开始）
+### 1.1 二阶段里程碑占位（v0.3.0 范围已冻结，全部未开始）
 
-> 依据 `docs/PROJECT-PLAN.md` v0.3 §24 / `docs/WORKSTREAMS.md` §11–§14。只有 W0 复验真实证据后才能改状态/填日期；下表没有验收日期、没有 tag，**不是**已验收。`OPEN-P2-*` 见计划 §27，未确认前只是规划。
+> 依据 `docs/PROJECT-PLAN-PHASE2.md` v0.3.0 §24 / `docs/WORKSTREAMS.md` §11–§14。只有 W0 复验真实证据后才能改状态/填日期；下表没有验收日期、没有 tag，**不是**已验收。用户已于 2026-12-16 接受全部推荐项（`DEC-P2-1…6`），范围不再待确认；当前仅 W10 可启动。
 
 | 里程碑 | 工作流 | 状态 | 验收日期 | 验收结论 | 证据 / 备注 |
 |---|---|---|---|---|---|
-| M8 契约与平台抽象 | W10 | ⬜ 未开始（待用户确认） | — | — | `AC-P2-C-1…5`；契约先行，尚未改代码 |
-| M9 Linux 运行基座与系统集成 | W11 | ⬜ 未开始 | — | — | `AC-P2-LX-1…8`；依赖 M8、`OPEN-P2-1` |
+| M8 契约与平台抽象 | W10 | ⬜ 未开始（可启动） | — | — | `AC-P2-C-1…5`；契约先行，尚未改代码 |
+| M9 Linux 运行基座与系统集成 | W11 | ⬜ 未开始 | — | — | `AC-P2-LX-1…8`；依赖 M8；DEC-P2-1 已冻结 Tier 1 |
 | M10 Linux 凭据与功能适配 | W12–W14 | ⬜ 未开始 | — | — | `AC-P2-KEK/FS/PROC/APP/NET/SCAN`；可与 M9 部分并行 |
-| M11 Codex 适配 | W15 | ⬜ 未开始 | — | — | `AC-P2-CDX-1…8`；版本/形态待 `OPEN-P2-3` |
-| M12 WorkBuddy 适配 | W16 | ⬜ 未开始 | — | — | `AC-P2-WB-1…8`；形态/版本待 `OPEN-P2-2` |
+| M11 Codex 适配 | W15 | ⬜ 未开始 | — | — | `AC-P2-CDX-1…8`；DEC-P2-3 只做 Codex CLI；精确版本 W15 起点钉住 |
+| M12 WorkBuddy 适配 | W16 | ⬜ 未开始 | — | — | `AC-P2-WB-1…8`；DEC-P2-2 两个 surface；精确 CLI 版本 W16 起点钉住 |
 | M13 二阶段硬化与交付 | W17 | ⬜ 未开始 | — | — | `AC-P2-EV/MIG/RT/PERF/CI/DOC/DEL`；出口后 W0 才写总验收报告 |
 
 > v1 的 M2.6/W9 仍保持上表 ⬜ 未开始（按需，不因二阶段启动而完成）；v1 M0–M7 状态与证据未改。
@@ -62,7 +62,7 @@
 
 ### 2.1 二阶段 AC 台账占位（未验证）
 
-> 完整 AC 定义见 `docs/PROJECT-PLAN.md` §23。此处只占位，**没有任何二阶段 AC 被验证**；功能会话不能改本表，W0 仅在收到可复现证据后更新。
+> 完整 AC 定义见 `docs/PROJECT-PLAN-PHASE2.md` §23。此处只占位，**没有任何二阶段 AC 被验证**；功能会话不能改本表，W0 仅在收到可复现证据后更新。
 
 | AC 分组 | 归属 | 状态 | 证据 |
 |---|---|---|---|
@@ -112,11 +112,11 @@
 
 ### 3.3 二阶段契约变更提案（仅规划，**未落地**）
 
-> 由 W10/M8 独立先行实施；在 W0 验收前 `packages/core`、`packages/adapters/sdk` 等不变。详细条款见 `docs/PROJECT-PLAN.md` §17.5；此处登记台账，避免把提案误读为已改代码。
+> 由 W10/M8 独立先行实施；在 W0 验收前 `packages/core`、`packages/adapters/sdk` 等不变。详细条款见 `docs/PROJECT-PLAN-PHASE2.md` §17.5；此处登记台账，避免把提案误读为已改代码。用户已确认范围（DEC-P2-1…6），W10 可启动。
 
 | 提案 | 内容摘要 | 兼容策略 | 状态 | 落地提交 |
 |---|---|---|---|---|
-| C-P2-01 | `AdapterId` 增加 `workbuddy`，保留 `dsh`/`codex`/`claude-code`；`claude-code` 仍为不可选占位 | additive；v1 配置仍合法 | ⬜ 未实施（待 W10/M8，先待用户确认） | — |
+| C-P2-01 | `AdapterId` 增加 `workbuddy`，保留 `dsh`/`codex`/`claude-code`；`claude-code` 仍为不可选占位 | additive；v1 配置仍合法 | ⬜ 未实施（待 W10/M8；范围已由 DEC-P2-1…6 确认） | — |
 | C-P2-02 | 新增结构化 capability report（host/surface/version/level/evidence/trust）；旧 `PlatformInfo.capabilities` 保留 | additive；unknown 不等于支持 | ⬜ 未实施 | — |
 | C-P2-03 | 新增 versioned `AdapterV2` additive SPI（探测/规范化/生成/可审阅安装/验证/卸载）；DSH 兼容 facade | additive；不重写已验收 DSH | ⬜ 未实施 | — |
 | C-P2-04 | `ActionOrigin` 可选 `adapterId`/`surface`/`toolCallId` 等 | 旧事件 canonical hash 不变；新 adapter 必填 adapterId | ⬜ 未实施 | — |
@@ -136,7 +136,7 @@ git diff --stat <上一验收tag>..HEAD
 # 冻结层是否被动过（输出应为空；除 W0 已备案的变更）
 git diff <上一验收tag>..HEAD -- packages/core packages/adapters/sdk/src/index.ts `
   package.json pnpm-workspace.yaml tsconfig.base.json tsconfig.json vitest.config.ts `
-  .npmrc .gitattributes .prettierrc.json .github docs/PROJECT-PLAN.md docs/WORKSTREAMS.md AGENTS.md README.md
+  .npmrc .gitattributes .prettierrc.json .github docs/PROJECT-PLAN*.md docs/WORKSTREAMS.md AGENTS.md README.md
 
 # 追加式共享文件只允许新增行，不允许改写已有行
 git diff <上一验收tag>..HEAD -- apps/cli/src/commands/index.ts packages/policy/src/rules/index.ts `
@@ -180,12 +180,12 @@ git fetch origin; git status -sb
 
 ## 7. 当前下一棒
 
-**v1 基线**：M0–M7 已验收（tag `m7` → `9b1d40e`）；`main` 基线 `92ad2b4`；527 tests / 56 files 全绿；F-12/F-13 的代码/证据包收口已由 W1/W2 完成。**2026-12-16 W0 规划轮**已把 `docs/PROJECT-PLAN.md` §9.4 校正为与 `packages/evidence/src/declaration.ts` 一致的 9 项，并把二阶段写入 v0.3 规划稿；**总验收报告仍未产出**（规划轮不等于总验收，勿标完成）。
+**v1 基线**：M0–M7 已验收（tag `m7` → `9b1d40e`）；v1 基线 commit 为 `92ad2b4`；527 tests / 56 files 全绿；F-12/F-13 的代码/证据包收口已由 W1/W2 完成。v1 的 §9.4 已校正为与 `packages/evidence/src/declaration.ts` 一致的 9 项；计划书已拆为 `PROJECT-PLAN-PHASE1.md`（v1）/`PROJECT-PLAN-PHASE2.md`（二阶段）/`PROJECT-PLAN.md`（入口）。**总验收报告仍未产出**（规划轮不等于总验收，勿标完成）。
 
-**二阶段（v0.3，规划中，未开工）当前待办**：
+**二阶段（v0.3.0，范围已冻结，未开工）当前待办**：
 
-1. 用户回答 `docs/PROJECT-PLAN.md` §27 的 `OPEN-P2-1…6`（Linux 发行版/版本/架构；WorkBuddy 形态/版本；Codex 版本/形态；是否接受降级及优先级；隔离测试环境；版本策略）。在回答前 W0 不冻结范围、不开 W10 实现。
-2. 确认后按 `docs/WORKSTREAMS.md` §11–§14 启动 **W10 契约先行（M8）**；W10 通过 W0 复验后再启动 W11–W14；M11/M12 顺序按用户优先级。
+1. **用户已于 2026-12-16 确认全部推荐项**：`DEC-P2-1…6` 见 `docs/PROJECT-PLAN-PHASE2.md` §27.2；计划书已按 Typora 体积拆分。无需再次等待确认。
+2. 下一步按 `docs/WORKSTREAMS.md` §14 启动 **W10 契约先行（M8）**；W10 通过 W0 复验后再启动 M9（W11）与 M10（W12–W14）。M11 Codex（W15）→ M12 WorkBuddy（W16）的顺序已由 DEC-P2-3 固定；W15/W16 起点分别钉住精确 Codex CLI / WorkBuddy Code CLI 版本。
 3. **M2.6/W9 前端打磨（AC-U-1…4、F-9）** 仍为 ⬜ 未开始/按需可选，不因二阶段规划完成；不得标完成。
 
-**当前明确未验证**：Linux 真实运行/安装/自启、Secret Service KEK、`/proc` 软件禁用、Codex 真实 hook/MCP、WorkBuddy Desktop 第三方插件或 CLI 的 hook/MCP/E2E、证据 v2 均无完成证据；只有 `docs/PHASE2-RESEARCH.md` 的只读事实调研。下一棒是用户确认，而不是直接写实现。
+**当前明确未验证**：Linux 真实运行/安装/自启、Secret Service KEK、`/proc` 软件禁用、Codex 真实 hook/MCP、WorkBuddy Desktop 5.8.3 / WorkBuddy Code CLI 的 hook/MCP/E2E、证据 v2 均无完成证据；只有 `docs/PHASE2-RESEARCH.md` 的只读事实调研与 W0 规划。下一棒是 **W10（契约先行）**，仍不是二阶段实现/验收完成。

@@ -437,7 +437,7 @@ node scripts\uninstall.mjs --profile bm-manual --restore-config --data-dir .loca
 ## 7. 验收标准与证据索引
 
 - **状态与 AC 证据**：看 [`docs/PROGRESS.md`](PROGRESS.md) §1 看板、§2 AC 台账。当前 M0–M7 全部 ✅；M2.6/W9（AC-U）为可选未开始。
-- **本次已知洞（9 项）** 的权威来源是 `packages/evidence/src/declaration.ts` 的 `KNOWN_GAPS` 与证据包 `declaration.json`；说明见 [`docs/OFFLINE-REVIEW.md`](OFFLINE-REVIEW.md) 与 [`docs/REDTEAM.md`](REDTEAM.md)。注意 `docs/PROJECT-PLAN.md` §9.4 的缓解口径尚未同步（W0 待修订），以 declaration 为准。
+- **本次已知洞（9 项）** 的权威来源是 `packages/evidence/src/declaration.ts` 的 `KNOWN_GAPS` 与证据包 `declaration.json`；说明见 [`docs/OFFLINE-REVIEW.md`](OFFLINE-REVIEW.md) 与 [`docs/REDTEAM.md`](REDTEAM.md)。`docs/PROJECT-PLAN-PHASE1.md` §9.4 已于 v0.3 与 declaration 的 9 项口径对齐；二阶段的新增空洞/降级另见 `docs/PROJECT-PLAN-PHASE2.md`，尚未实施。
 - **红队结果**：14 项中拦住 8、仅审计 1（扫描检测已提交密钥不阻断 `git commit`）、已知洞 5；出口要求“80% 被拦或明确记为已知洞”满足（13/14）。已知洞、配置局限不要误判为测试失败，但发现**新的**放行变体请报给 W2/W3/W4/W7。
 - **真实 DSH 端到端证据**：`docs/E2E-DSH.md`（隔离 headless profile；本次验收没有在 live `web` 启用 shield）。
 - **性能边界**：`docs/PERFORMANCE.md`（单机空闲负载；未覆盖真实网络、持续运行、真实 DSH hook）。

@@ -2,7 +2,7 @@
 
 给「会用电脑的 AI」装的边界防火墙：规定 AI 能碰什么、碰的时候留下什么证据、越界时如何被拦住。
 
-> 状态：**v1 已交付（M0–M7 已验收）**，基于计划书 v0.2。验收证据与遗留见 [`docs/PROGRESS.md`](docs/PROGRESS.md)；M2.6 前端打磨（W9）为可选横向任务。
+> 状态：**v1 已交付（M0–M7 已验收）**，基于第一阶段计划书（原 v0.2）。验收证据与遗留见 [`docs/PROGRESS.md`](docs/PROGRESS.md)；M2.6 前端打磨（W9）为可选横向任务。**二阶段（Linux + Codex + WorkBuddy）范围已于 2026-12-16 冻结为 v0.3.0，但尚未实现/验收；M8–M13 未开始。**
 
 ## v1 定位
 
@@ -41,8 +41,10 @@
 |---|---|
 | [`docs/USER-GUIDE.md`](docs/USER-GUIDE.md) | 生产环境用户使用指南（通俗版：安装、Studio 配置、生成与安装、证据、FAQ） |
 | [`docs/TESTER-GUIDE.md`](docs/TESTER-GUIDE.md) | 开发/验收测试者指南（隔离环境、手工测试流程、CLI、故障注入与清理） |
-| [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) | 项目计划书 v0.2：威胁模型、架构、6 大功能设计、证据包规格、验收标准、里程碑（M0–M7）与 v2 路线 |
-| [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点、W0–W7 启动卡 |
+| [`docs/PROJECT-PLAN.md`](docs/PROJECT-PLAN.md) | 项目计划书总入口与分册阅读规则（为 Typora 拆分后的轻量索引） |
+| [`docs/PROJECT-PLAN-PHASE1.md`](docs/PROJECT-PLAN-PHASE1.md) | 第一阶段计划书（原 v0.2，v1 已验收基线）：威胁模型、架构、功能、AC、M0–M7 |
+| [`docs/PROJECT-PLAN-PHASE2.md`](docs/PROJECT-PLAN-PHASE2.md) | 第二阶段计划书 v0.3.0（范围已冻结、尚未实现）：Linux + Codex + WorkBuddy 的矩阵、契约、AC-P2、M8–M13、DEC-P2 |
+| [`docs/WORKSTREAMS.md`](docs/WORKSTREAMS.md) | 会话分工约束表：冻结层、独占目录、追加式扩展点；v1 W0–W9、二阶段 W10–W17 启动卡 |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | 进度与验收台账：里程碑看板、AC 证据、冻结层回归检查 |
 | [`AGENTS.md`](AGENTS.md) | 仓库会话须知（每个新会话开工前必读） |
 | [`docs/INSTALL.md`](docs/INSTALL.md) | 安装/卸载/回滚/Windows 自启（`scripts/install.mjs`、`scripts/uninstall.mjs`） |
